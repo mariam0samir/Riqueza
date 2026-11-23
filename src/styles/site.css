@@ -1438,3 +1438,15 @@ body.no-scroll .wa-float, body.no-scroll .totop, body.no-scroll .to-top { opacit
 /* أيقونات السوشيال جنب بعض في كل مكان */
 .socials, .ftr ul.socials, .mnav ul.socials { display: flex !important; flex-direction: row; flex-wrap: wrap; gap: 10px; align-items: center; }
 .ftr ul.socials a { font-size: 0; }
+
+/* تحميل الملف التعريفي */
+.hdr-prof { display: inline-flex; align-items: center; gap: 7px; height: 46px; padding-inline: 14px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, .35); color: #fff; font: 600 14px var(--head); text-decoration: none; white-space: nowrap; transition: background .3s, color .3s, border-color .3s; }
+.hdr-prof:hover { background: rgba(255, 255, 255, .12); }
+.hdr.is-solid .hdr-prof, .hdr.is-menu .hdr-prof { color: var(--green); border-color: var(--line); }
+.hdr.is-solid .hdr-prof:hover { border-color: var(--green); background: var(--mint); }
+.btn-ghost-dark { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+.btn-ghost-dark:hover { background: var(--green); color: #fff; }
+.mnav-prof { justify-content: center; }
+.ftr-prof { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 1100px) { .hdr-prof span { display: none; } .hdr-prof { width: 46px; padding: 0; justify-content: center; } }
+@media (max-width: 640px) { .hdr-prof { display: none; } }

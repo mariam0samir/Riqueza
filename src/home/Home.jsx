@@ -455,7 +455,10 @@ export default function Home() {
   const intro = useBlock('intro')
   const h = useBlock('home')
   const { tx, u } = useLang()
-  const order = lines(h.sections).filter((k) => !k.startsWith('-') && HOME_SECTIONS[k])
+  let all = lines(h.sections)
+  // لو الترتيب المحفوظ قديم ومفيهوش تحميل الملف التعريفي، بنحطه بعد شريط العملاء
+  if (!all.some((k) => k.replace(/^-/, '') === 'profile')) { const i = all.indexOf('clients'); all = i >= 0 ? [...all.slice(0, i + 1), 'profile', ...all.slice(i + 1)] : [...all, 'profile'] }
+  const order = all.filter((k) => !k.startsWith('-') && HOME_SECTIONS[k])
   const render = {
     hero: () => <Hero />,
     intro: () => <TwoCol title={tx(intro, 'title')} action={<PlusBtn to="/about">{u.learnMore}</PlusBtn>}>{paragraphs(tx(intro, 'text')).slice(0, 2).map((p, k) => <p key={k}>{p}</p>)}</TwoCol>,

@@ -221,10 +221,17 @@ export function Collage() {
 }
 
 /* شريط تحميل الملف التعريفي (زي "Download the app") */
+// ملف البروفايل: من مكتبة ركويزا (تصنيف «الملف التعريفي») ولو مش موجود بنستخدم الملف الأساسي
+export const DEFAULT_PROFILE = { title_ar: 'الملف التعريفي لركويزا 2026', title_en: 'Riqueza Company Profile 2026', description_ar: 'نبذة شاملة عن ركويزا وخدماتها وتراخيصها وسابقة أعمالها.', description_en: 'A complete overview of Riqueza, its services, licenses and track record.', file_url: '/library/riqueza-company-profile-2026.pdf', cover_url: '/media/building.webp' }
+export function useProfileFile() {
+  const { library = [] } = useContent() || {}
+  return library.find((f) => f.category === 'profile' && f.active !== false && f.file_url) || DEFAULT_PROFILE
+}
+export const PROFILE_NAME = 'Riqueza-Company-Profile-2026.pdf'
+
 export function ProfileBand() {
-  const { library } = useContent()
   const { tx, u } = useLang()
-  const prof = library.find((f) => f.category === 'profile') || library[0]
+  const prof = useProfileFile()
   return (
     <section className="sec pband">
       <div className="wrap pband-in" data-reveal>
@@ -234,7 +241,8 @@ export function ProfileBand() {
           <h2 className="h2">{prof ? tx(prof, 'title') : u.library}</h2>
           <p className="lead">{prof ? tx(prof, 'description') : u.libraryText}</p>
           <div className="pband-btns">
-            {prof && <a className="btn btn-lime" href={prof.file_url} download><Icon name="download" size={18} />{u.download}</a>}
+            <a className="btn btn-lime" href={prof.file_url} download={PROFILE_NAME}><Icon name="download" size={18} />{u.downloadProfile}</a>
+            <a className="btn btn-ghost-dark" href={prof.file_url} target="_blank" rel="noreferrer"><Icon name="file" size={18} />{u.view}</a>
             <PlusBtn to="/library">{u.library}</PlusBtn>
           </div>
         </div>

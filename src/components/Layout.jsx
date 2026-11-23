@@ -4,6 +4,7 @@ import { useLang } from '../lib/i18n'
 import { useBlock, useContent } from '../lib/content'
 import { lines } from '../lib/parse'
 import { Icon, Logo, Socials, WhatsAppFloat, ScrollProgress, Preloader, ContactForm, useConsult, useReveal } from './ui'
+import { useProfileFile, PROFILE_NAME } from './sections'
 
 function Header() {
   const { u, tx, toggle, lang } = useLang()
@@ -33,6 +34,7 @@ function Header() {
   useEffect(() => { setMenu(false); clearTimeout(timer.current); setMegaRaw(false) }, [pathname])
   useEffect(() => { document.body.classList.toggle('no-scroll', menu) }, [menu])
 
+  const prof = useProfileFile()
   const links = [
     ['/about', u.about], ['/board', u.board], ['/services', u.services, true], ['/clients', u.clients], ['/insights', u.insights],
     ...(gallery.length || videos.length ? [['/media', u.media]] : []), ['/library', u.library], ['/contact', u.contact],
@@ -52,6 +54,7 @@ function Header() {
         </nav>
         <div className="hdr-actions">
           <button type="button" className="hdr-lang" onClick={toggle} aria-label={u.lang}><span>{lang === 'ar' ? 'EN' : 'ع'}</span></button>
+          <a className="hdr-prof" href={prof.file_url} download={PROFILE_NAME} title={u.downloadProfile}><Icon name="download" size={16} /><span>{u.profileShort}</span></a>
           <button type="button" className="hdr-cta" onClick={() => open()}><Icon name="phone" size={16} />{u.consult}</button>
           <button type="button" className="hdr-burger" aria-expanded={menu} aria-label={menu ? u.close : u.menu} onClick={() => setMenu(!menu)}><span /><span /></button>
         </div>
@@ -90,6 +93,7 @@ function Header() {
           ))}
           <div className="mnav-foot">
             <button type="button" className="btn btn-lime" onClick={() => { setMenu(false); open() }}>{u.consult}</button>
+            <a className="btn btn-ghost-dark mnav-prof" href={prof.file_url} download={PROFILE_NAME}><Icon name="download" size={18} />{u.downloadProfile}</a>
             <Socials />
           </div>
         </nav>
@@ -100,6 +104,7 @@ function Header() {
 
 function Footer() {
   const { u, tx } = useLang()
+  const prof = useProfileFile()
   const { pathname } = useLocation()
   const showContact = pathname !== '/contact' && !pathname.startsWith('/services/')
   const c = useBlock('contact')
@@ -143,6 +148,7 @@ function Footer() {
             <li><Link to="/clients">{u.clients}</Link></li>
             <li><Link to="/insights">{u.insights}</Link></li>
             <li><Link to="/library">{u.library}</Link></li>
+            <li><a href={prof.file_url} download={PROFILE_NAME} className="ftr-prof"><Icon name="download" size={15} /> {u.downloadProfile}</a></li>
             <li><Link to="/invest-in-egypt">{u.invest}</Link></li>
             <li><Link to="/careers">{u.careers}</Link></li>
           </ul>
