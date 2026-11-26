@@ -338,7 +338,6 @@ function TableManager({ name, toast }) {
         <input placeholder="بحث…" value={q} onChange={(e) => setQ(e.target.value)} />
         {cfg.filter && <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">كل التصنيفات</option>{cfg.fields.find((f) => f.k === cfg.filter).options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>}
       </div>
-      {err && <p className="ad-err">مش قادر يجيب الرسائل: <bdi dir="ltr">{err}</bdi> — اتأكدي إنك شغّلتي schema.sql وإن حسابك أدمن.</p>}
       {!rows ? <div className="ad-loading" /> : !view.length ? <p className="ad-empty">لا يوجد عناصر — الموقع بيعرض المحتوى الافتراضي لحد ما تضيف.</p> : (
         <ul className="ad-list">
           {view.map((r, i) => (
