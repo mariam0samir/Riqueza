@@ -1450,3 +1450,25 @@ body.no-scroll .wa-float, body.no-scroll .totop, body.no-scroll .to-top { opacit
 .ftr-prof { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 1100px) { .hdr-prof span { display: none; } .hdr-prof { width: 46px; padding: 0; justify-content: center; } }
 @media (max-width: 640px) { .hdr-prof { display: none; } }
+
+/* ── مكتبة: النبذات وطلب الدراسة الكاملة ── */
+.lib-type.is-summary { background: var(--lime, #8BC34A); color: var(--green); }
+.lib-body h3 a { color: inherit; }
+.lib-body h3 a:hover { color: var(--green-3); }
+.lib-item { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(28px, 4vw, 60px); align-items: start; }
+.lib-item-main { display: flex; flex-direction: column; gap: 16px; }
+.lib-item-h { font: 600 clamp(22px, 2vw, 28px)/1.3 var(--head); color: var(--green); margin-top: 6px; }
+.lib-points { list-style: none; display: grid; gap: 12px; padding: 0; margin: 0; }
+.lib-points li { display: flex; gap: 12px; align-items: flex-start; background: var(--mint); padding: 14px 16px; color: var(--green); font-size: 16px; line-height: 1.6; }
+.lib-points li svg { flex: none; margin-top: 4px; color: var(--green-3); }
+.lib-note { display: flex; gap: 8px; align-items: center; color: var(--mute); font-size: 14px; }
+.lib-req { position: sticky; top: 110px; background: #fff; border: 1px solid var(--line); padding: clamp(22px, 3vw, 34px); box-shadow: 0 30px 70px -50px rgba(10, 29, 21, .5); }
+.lib-req h3 { font: 700 22px/1.35 var(--head); color: var(--green); }
+.lib-req > p { color: var(--mute); margin: 8px 0 20px; }
+.lib-req .cform-grid { grid-template-columns: 1fr; }
+.lib-req .cform .btn { width: 100%; justify-content: center; }
+.lib-req.is-img { padding: 0; }
+.lib-req.is-img img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
+.lib-wa { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 6px; color: #128C7E; font-weight: 600; }
+.lib-wa svg { width: 20px; height: 20px; }
+@media (max-width: 900px) { .lib-item { grid-template-columns: 1fr; } .lib-req { position: static; } }

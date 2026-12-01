@@ -155,30 +155,130 @@ export function Library() {
           </div>
           {list.length ? (
             <div className="lib-grid">
-              {list.map((f, k) => (
-                <article key={f.id || k} className="lib-card" data-reveal style={{ transitionDelay: `${(k % 3) * 80}ms` }}>
-                  <a href={f.file_url} target="_blank" rel="noreferrer" className="lib-cover" aria-label={u.view}>
-                    <img src={f.cover_url || '/media/documents.webp'} alt="" loading="lazy" />
-                    <span className="lib-type"><Icon name="file" size={16} />{ext(f.file_url)}</span>
-                  </a>
-                  <div className="lib-body">
-                    <span className="lib-cat">{u.libCats[f.category] || f.category}</span>
-                    <h3>{tx(f, 'title')}</h3>
-                    {tx(f, 'description') && <p>{tx(f, 'description')}</p>}
-                    <div className="lib-meta">{fmtDate(f.published_at, lang)}{f.pages ? ` · ${f.pages} ${lang === 'ar' ? 'صفحة' : 'pages'}` : ''}</div>
-                    <div className="lib-btns">
-                      <a className="btn btn-lime btn-sm" href={f.file_url} download><Icon name="download" size={16} />{u.download}</a>
-                      <a className="plus-btn" href={f.file_url} target="_blank" rel="noreferrer"><i><Icon name="eye" size={15} /></i>{u.view}</a>
+              {list.map((f, k) => {
+                const summary = f.access === 'summary'
+                const to = `/library/${f.id}`
+                return (
+                  <article key={f.id || k} className={`lib-card ${summary ? 'is-summary' : ''}`} data-reveal style={{ transitionDelay: `${(k % 3) * 80}ms` }}>
+                    <Link to={to} className="lib-cover" aria-label={tx(f, 'title')}>
+                      <img src={f.cover_url || '/media/documents.webp'} alt="" loading="lazy" />
+                      {summary ? <span className="lib-type is-summary"><Icon name="file" size={16} />{u.summaryBadge}</span> : f.file_url && <span className="lib-type"><Icon name="file" size={16} />{ext(f.file_url)}</span>}
+                    </Link>
+                    <div className="lib-body">
+                      <span className="lib-cat">{u.libCats[f.category] || f.category}</span>
+                      <h3><Link to={to}>{tx(f, 'title')}</Link></h3>
+                      {tx(f, 'description') && <p>{tx(f, 'description')}</p>}
+                      <div className="lib-meta">{fmtDate(f.published_at, lang)}{f.pages ? ` · ${f.pages} ${lang === 'ar' ? 'صفحة' : 'pages'}` : ''}</div>
+                      <div className="lib-btns">
+                        {summary ? (
+                          <>
+                            <Link className="btn btn-lime btn-sm" to={to}><Icon name="mail" size={16} />{u.requestFull}</Link>
+                            {f.file_url && <a className="plus-btn" href={f.file_url} download><i><Icon name="download" size={15} /></i>{u.downloadSummary}</a>}
+                          </>
+                        ) : f.file_url ? (
+                          <>
+                            <a className="btn btn-lime btn-sm" href={f.file_url} download><Icon name="download" size={16} />{u.download}</a>
+                            <a className="plus-btn" href={f.file_url} target="_blank" rel="noreferrer"><i><Icon name="eye" size={15} /></i>{u.view}</a>
+                          </>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                )
+              })}
             </div>
           ) : <p className="lib-empty">{u.noFiles}</p>}
         </div>
       </section>
       <CtaBand />
     </>
+  )
+}
+
+/* ═════════ صفحة ملف/نبذة من المكتبة ═════════ */
+export function LibraryItem() {
+  const { id } = useParams()
+  const { library } = useContent()
+  const ready = useReady()
+  const { tx, u, lang } = useLang()
+  const c = useBlock('contact')
+  const f = library.find((x) => String(x.id) === id)
+  useTitle(f ? tx(f, 'title') : '')
+  if (!f) return ready ? <NotFound /> : <div className="page-loading" />
+  const summary = f.access === 'summary'
+  const points = lines(tx(f, 'highlights'))
+  const waNum = String(c.whatsapp || '').replace(/\D/g, '')
+  const waText = (lang === 'ar' ? 'أرغب في الحصول على الدراسة كاملة: ' : 'I would like to get the full study: ') + tx(f, 'title')
+  return (
+    <>
+      <PageHero title={tx(f, 'title')} eyebrow={summary ? u.summaryBadge : u.libCats[f.category] || ''} image={f.cover_url || '/media/documents.webp'} crumbs={[['/library', u.library], ['', tx(f, 'title')]]} text={tx(f, 'description')} />
+      <section className="sec">
+        <div className="wrap lib-item">
+          <div className="lib-item-main" data-reveal>
+            <span className="lib-cat">{u.libCats[f.category] || f.category}</span>
+            {points.length > 0 && (
+              <>
+                <h2 className="lib-item-h">{u.whatInside}</h2>
+                <ul className="lib-points">{points.map((x, k) => <li key={k}><Icon name="check" size={16} />{x}</li>)}</ul>
+              </>
+            )}
+            <div className="lib-meta">{fmtDate(f.published_at, lang)}{f.pages ? ` · ${f.pages} ${lang === 'ar' ? 'صفحة' : 'pages'}` : ''}</div>
+            {f.file_url && (
+              <div className="lib-btns">
+                <a className={summary ? 'btn btn-ghost-dark btn-sm' : 'btn btn-lime btn-sm'} href={f.file_url} download><Icon name="download" size={16} />{summary ? u.downloadSummary : u.download}</a>
+                <a className="plus-btn" href={f.file_url} target="_blank" rel="noreferrer"><i><Icon name="eye" size={15} /></i>{u.view}</a>
+              </div>
+            )}
+            {summary && <p className="lib-note"><Icon name="file" size={16} />{u.summaryNote}</p>}
+          </div>
+          {summary ? (
+            <aside className="lib-req" data-reveal>
+              <h3>{u.fullStudyTitle}</h3>
+              <p>{u.fullStudyText}</p>
+              <StudyRequest title={tx(f, 'title')} />
+              {waNum && <a className="lib-wa" href={`https://wa.me/${waNum}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer"><WhatsAppIcon />{u.orWhatsapp}</a>}
+            </aside>
+          ) : (
+            <aside className="lib-req is-img" data-reveal><img src={f.cover_url || '/media/documents.webp'} alt="" /></aside>
+          )}
+        </div>
+      </section>
+      <CtaBand />
+    </>
+  )
+}
+
+function StudyRequest({ title }) {
+  const { u } = useLang()
+  const [state, setState] = useState({ busy: false, note: '', ok: false })
+  const submit = async (e) => {
+    e.preventDefault()
+    const form = e.currentTarget
+    const v = Object.fromEntries(new FormData(form).entries())
+    if (!v.name?.trim() || !v.phone?.trim()) { setState({ busy: false, note: u.required, ok: false }); return }
+    if (!validPhone(v.phone)) { setState({ busy: false, note: u.badPhone, ok: false }); return }
+    setState({ busy: true, note: '', ok: false })
+    try {
+      await sendMessage({ source: 'library', name: v.name.trim(), phone: cleanPhone(v.phone), email: v.email || null, company: v.company || null, subject: title, body: v.message || null, link: window.location.href.slice(0, 480) })
+      form.reset()
+      setState({ busy: false, note: u.requestSent, ok: true })
+    } catch (err) {
+      console.error('[Riqueza] طلب الدراسة فشل:', err?.message || err)
+      setState({ busy: false, note: u.failed, ok: false })
+    }
+  }
+  return (
+    <form className="cform is-compact" onSubmit={submit} noValidate>
+      <div className="cform-grid">
+        <label><span>{u.name} *</span><input name="name" autoComplete="name" required /></label>
+        <label><span>{u.phone} *</span><input name="phone" {...phoneInput} autoComplete="tel" placeholder="01xxxxxxxxx" required /></label>
+        <label><span>{u.email}</span><input name="email" type="email" autoComplete="email" dir="ltr" /></label>
+        <label><span>{u.company}</span><input name="company" autoComplete="organization" /></label>
+        <label className="span2"><span>{u.message}</span><textarea name="message" rows={3} /></label>
+      </div>
+      <button className="btn btn-lime" type="submit" disabled={state.busy}>{state.busy ? u.sending : u.requestFull}<Icon name="arrow" className="flip-next" /></button>
+      <p className={`cform-note ${state.ok ? 'is-ok' : ''}`} role="status">{state.note}</p>
+    </form>
   )
 }
 

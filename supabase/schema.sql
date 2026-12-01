@@ -992,3 +992,9 @@ where not exists (select 1 from public.library);
 -- ============================================================
 
 -- insert into public.admin_users (user_id) select id from auth.users where lower(email) = lower('YOUR-EMAIL@example.com');
+
+-- مكتبة ركويزا: نبذات (الدراسة الكاملة بالطلب)
+alter table public.library add column if not exists access text not null default 'free';
+alter table public.library add column if not exists highlights_ar text;
+alter table public.library add column if not exists highlights_en text;
+alter table public.library alter column file_url drop not null;

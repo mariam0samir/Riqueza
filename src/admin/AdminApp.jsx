@@ -95,15 +95,18 @@ const TABLES = {
   library: {
     title: 'مكتبة ركويزا (ملفات)', display: (r) => r.title_ar, image: 'cover_url', filter: 'category',
     fields: [
-      T('file_url', 'file', 'الملف (PDF أو Word أو Excel أو PowerPoint)', { required: true }), T('cover_url', 'image', 'صورة الغلاف (اختياري)'),
+      T('access', 'select', 'نوع العرض', { options: [['free', 'ملف كامل متاح للتحميل'], ['summary', 'نبذة فقط — الدراسة الكاملة بالطلب']] }),
+      T('file_url', 'file', 'الملف (PDF أو Word أو Excel أو PowerPoint) — في حالة النبذة: ملف النبذة (اختياري)'), T('cover_url', 'image', 'صورة الغلاف (اختياري)'),
       T('category', 'select', 'التصنيف', { options: [['profile', 'الملف التعريفي'], ['studies', 'دراسات'], ['guides', 'أدلة إرشادية'], ['reports', 'تقارير وأبحاث'], ['regulations', 'قوانين ولوائح'], ['presentations', 'عروض تقديمية']] }),
       T('published_at', 'date', 'تاريخ النشر'), T('pages', 'number', 'عدد الصفحات (اختياري)'),
       ...BI('title', 'text', 'اسم الملف'), ...BI('description', 'textarea', 'وصف قصير'),
+      ...BI('highlights', 'textarea', 'محتويات الدراسة الكاملة — سطر لكل بند (يظهر في صفحة النبذة)'),
     ],
+    validate: (e) => (e.access !== 'summary' && !e.file_url ? 'لازم ترفعي الملف — أو اختاري «نبذة فقط»' : ''),
   },
   jobs: { title: 'الوظائف', display: (r) => r.title_ar, fields: [...BI('title', 'text', 'المسمى الوظيفي'), ...BI('location', 'text', 'المكان'), ...BI('type', 'text', 'نوع الدوام'), ...BI('description', 'textarea', 'الوصف')] },
 }
-const SOURCES = { footer: 'فورم أسفل الصفحة', contact: 'تواصل', consult: 'طلب استشارة', popup: 'البوب أب', service: 'من صفحة خدمة', careers: 'توظيف' }
+const SOURCES = { footer: 'فورم أسفل الصفحة', contact: 'تواصل', consult: 'طلب استشارة', popup: 'البوب أب', service: 'من صفحة خدمة', careers: 'توظيف', library: 'طلب دراسة من المكتبة' }
 
 /* ═══════════ أدوات ═══════════ */
 async function upload(file) {
@@ -290,6 +293,7 @@ function TableManager({ name, toast }) {
   const save = async () => {
     const miss = cfg.fields.find((f) => f.required && !edit[f.k]) || (cfg.fields.find((f) => f.k.endsWith('_ar') && f.k.match(/^(title|name)_ar$/) && !edit[f.k]))
     if (miss) return toast('لازم تملا: ' + miss.label, true)
+    const bad = cfg.validate?.(edit); if (bad) return toast(bad, true)
     const payload = { ...edit }; delete payload.created_at
     if (payload.published_at === '') payload.published_at = null
     if (payload.pages === '') payload.pages = null
@@ -343,7 +347,7 @@ function TableManager({ name, toast }) {
           {view.map((r, i) => (
             <li key={r.id} className={r.active ? '' : 'off'}>
               {cfg.image && <span className="ad-thumb">{r[cfg.image] ? <img src={r[cfg.image]} alt="" /> : (cfg.display(r) || '?')[0]}</span>}
-              <div className="ad-li-text"><b>{cfg.display(r)}</b>{r.featured && <em>رئيسية</em>}{cfg.filter && <small>{cfg.fields.find((f) => f.k === cfg.filter).options.find(([v]) => v === r[cfg.filter])?.[1]}</small>}</div>
+              <div className="ad-li-text"><b>{cfg.display(r)}</b>{r.featured && <em>رئيسية</em>}{r.access === 'summary' && <em>نبذة</em>}{cfg.filter && <small>{cfg.fields.find((f) => f.k === cfg.filter).options.find(([v]) => v === r[cfg.filter])?.[1]}</small>}</div>
               <div className="ad-li-act">
                 {!q && !cat && <><button title="لأعلى" onClick={() => move(i, -1)} disabled={!i}>↑</button><button title="لأسفل" onClick={() => move(i, 1)} disabled={i === view.length - 1}>↓</button></>}
                 <button title={r.active ? 'إخفاء' : 'إظهار'} onClick={() => patch(r, { active: !r.active })}>{r.active ? '👁' : '🚫'}</button>

@@ -6,7 +6,7 @@ import { ContentProvider } from './lib/content'
 import { ConsultProvider } from './components/ui'
 import Layout from './components/Layout'
 import Home from './home/Home'
-import { About, Services, ServiceDetail, Clients, Insights, Post, Media, Invest, Careers, Contact, Library, Board, NotFound } from './pages/pages'
+import { About, Services, ServiceDetail, Clients, Insights, Post, Media, Invest, Careers, Contact, Library, LibraryItem, Board, NotFound } from './pages/pages'
 import './styles/site.css'
 
 const Admin = lazy(() => import('./admin/AdminApp'))
@@ -31,6 +31,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/invest-in-egypt" element={<Invest />} />
                 <Route path="/careers" element={<Careers />} />
                 <Route path="/library" element={<Library />} />
+                <Route path="/library/:id" element={<LibraryItem />} />
                 <Route path="/board" element={<Board />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="*" element={<NotFound />} />
