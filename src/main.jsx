@@ -32,6 +32,7 @@ createRoot(document.getElementById('root')).render(
                 <Route path="/careers" element={<Careers />} />
                 <Route path="/library" element={<Library />} />
                 <Route path="/library/:id" element={<LibraryItem />} />
+                <Route path="/studies" element={<Library summariesOnly />} />
                 <Route path="/board" element={<Board />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="*" element={<NotFound />} />

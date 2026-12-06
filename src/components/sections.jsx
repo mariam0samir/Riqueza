@@ -380,3 +380,63 @@ export function BoardGrid({ list, featureFirst = true }) {
     </>
   )
 }
+
+/* ═════════ كارت ملف/نبذة في المكتبة ═════════ */
+const libDate = (d, lang) => d ? new Date(d).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+const libExt = (url) => (url || '').split('?')[0].split('.').pop().toUpperCase().slice(0, 4)
+export function LibCard({ f, k = 0 }) {
+  const { tx, u, lang } = useLang()
+  const fmtDate = libDate, ext = libExt
+  const summary = f.access === 'summary'
+  const to = `/library/${f.id}`
+  return (
+    <article key={f.id || k} className={`lib-card ${summary ? 'is-summary' : ''}`} data-reveal style={{ transitionDelay: `${(k % 3) * 80}ms` }}>
+      <Link to={to} className="lib-cover" aria-label={tx(f, 'title')}>
+        <img src={f.cover_url || '/media/documents.webp'} alt="" loading="lazy" />
+        {summary ? <span className="lib-type is-summary"><Icon name="file" size={16} />{u.summaryBadge}</span> : f.file_url && <span className="lib-type"><Icon name="file" size={16} />{ext(f.file_url)}</span>}
+      </Link>
+      <div className="lib-body">
+        <span className="lib-cat">{u.libCats[f.category] || f.category}</span>
+        <h3><Link to={to}>{tx(f, 'title')}</Link></h3>
+        {tx(f, 'description') && <p>{tx(f, 'description')}</p>}
+        <div className="lib-meta">{fmtDate(f.published_at, lang)}{f.pages ? ` · ${f.pages} ${lang === 'ar' ? 'صفحة' : 'pages'}` : ''}</div>
+        <div className="lib-btns">
+          {summary ? (
+            <>
+              <Link className="btn btn-lime btn-sm" to={to}><Icon name="mail" size={16} />{u.requestFull}</Link>
+              {f.file_url && <a className="plus-btn" href={f.file_url} download><i><Icon name="download" size={15} /></i>{u.downloadSummary}</a>}
+            </>
+          ) : f.file_url ? (
+            <>
+              <a className="btn btn-lime btn-sm" href={f.file_url} download><Icon name="download" size={16} />{u.download}</a>
+              <a className="plus-btn" href={f.file_url} target="_blank" rel="noreferrer"><i><Icon name="eye" size={15} /></i>{u.view}</a>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+/* ═════════ الرئيسية: نبذات من دراسات المكتبة ═════════ */
+export function StudiesBand() {
+  const { library = [] } = useContent() || {}
+  const { u } = useLang()
+  const list = library.filter((f) => f.access === 'summary').slice(0, 3)
+  if (!list.length) return null
+  return (
+    <section className="sec studies-band">
+      <div className="wrap">
+        <header className="shead" data-reveal>
+          <div>
+            <p className="eyebrow">{u.library}</p>
+            <h2 className="h2">{u.studiesTitle}</h2>
+            <p className="lead">{u.studiesText}</p>
+          </div>
+          <PlusBtn to="/studies">{u.allSummaries}</PlusBtn>
+        </header>
+        <div className="lib-grid">{list.map((f, k) => <LibCard key={f.id || k} f={f} k={k} />)}</div>
+      </div>
+    </section>
+  )
+}

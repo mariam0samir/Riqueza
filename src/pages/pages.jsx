@@ -5,7 +5,7 @@ import { useBlock, useContent, useReady, sendMessage, phoneInput, validPhone, cl
 import { lines, pairs, cards, rows, paragraphs, pad2 } from '../lib/parse'
 import { Icon, PageHero, SectionHead, Accordion, ContactForm, Slider, useConsult, WhatsAppIcon } from '../components/ui'
 import { Stats, Chairman, Why, CtaBand, InsightsSlider, HScroll } from '../home/Home'
-import { PlusBtn, TwoCol, WideImage, Checker, Collage, ProfileBand, Banner, FilterCarousel, Tabs, NumberStrip, BoardGrid, useServiceGroups } from '../components/sections'
+import { PlusBtn, TwoCol, WideImage, Checker, Collage, ProfileBand, LibCard, Banner, FilterCarousel, Tabs, NumberStrip, BoardGrid, useServiceGroups } from '../components/sections'
 
 function useHashScroll() {
   const { hash } = useLocation()
@@ -131,67 +131,59 @@ export function Board() {
 }
 
 /* ═════════ مكتبة ركويزا ═════════ */
-export function Library() {
-  const { library } = useContent()
-  const { tx, u, lang } = useLang()
+export function Library({ summariesOnly = false }) {
+  const { library: all } = useContent()
+  const { u } = useLang()
   const pg = useBlock('pages')
-  useTitle(u.library)
-  const [cat, setCat] = useState('all')
+  const { search } = useLocation()
+  const isSum = (f) => f.access === 'summary'
+  const library = summariesOnly ? all.filter(isSum) : all
+  const title = summariesOnly ? u.studiesTitle : u.library
+  useTitle(title)
+  const qs = new URLSearchParams(search)
+  const [cat, setCat] = useState(qs.get('c') || (qs.get('type') === 'summary' ? 'summary' : 'all'))
+  useEffect(() => { const p = new URLSearchParams(search); setCat(p.get('c') || (p.get('type') === 'summary' ? 'summary' : 'all')) }, [search])
   const [q, setQ] = useState('')
   const cats = Object.keys(u.libCats).filter((c) => library.some((f) => f.category === c))
-  const list = library.filter((f) => (cat === 'all' || f.category === cat) && (!q || `${f.title_ar} ${f.title_en} ${f.description_ar} ${f.description_en}`.toLowerCase().includes(q.toLowerCase())))
-  const ext = (url) => (url || '').split('?')[0].split('.').pop().toUpperCase().slice(0, 4)
+  const sumCount = summariesOnly ? 0 : library.filter(isSum).length
+  const list = library.filter((f) => (cat === 'all' || (cat === 'summary' ? isSum(f) : f.category === cat)) && (!q || `${f.title_ar} ${f.title_en} ${f.description_ar} ${f.description_en}`.toLowerCase().includes(q.toLowerCase())))
   return (
     <>
-      <PageHero title={u.library} image={pg.library_image_url} text={u.libraryText} crumbs={[['', u.library]]} />
+      <PageHero title={title} image={pg.library_image_url} text={summariesOnly ? u.studiesText : u.libraryText} crumbs={summariesOnly ? [['/library', u.library], ['', title]] : [['', u.library]]} />
+      {summariesOnly && <StudySteps />}
       <section className="sec">
         <div className="wrap">
           <div className="cl-bar" data-reveal>
             <div className="chips" role="tablist">
               <button className={cat === 'all' ? 'is-on' : ''} onClick={() => setCat('all')}>{u.all}<i>{library.length}</i></button>
+              {sumCount > 0 && <button className={cat === 'summary' ? 'is-on' : ''} onClick={() => setCat('summary')}>{u.summariesChip}<i>{sumCount}</i></button>}
               {cats.map((c) => <button key={c} className={cat === c ? 'is-on' : ''} onClick={() => setCat(c)}>{u.libCats[c]}<i>{library.filter((f) => f.category === c).length}</i></button>)}
             </div>
             <label className="cl-search"><Icon name="search" size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={u.search} aria-label={u.search} /></label>
           </div>
           {list.length ? (
             <div className="lib-grid">
-              {list.map((f, k) => {
-                const summary = f.access === 'summary'
-                const to = `/library/${f.id}`
-                return (
-                  <article key={f.id || k} className={`lib-card ${summary ? 'is-summary' : ''}`} data-reveal style={{ transitionDelay: `${(k % 3) * 80}ms` }}>
-                    <Link to={to} className="lib-cover" aria-label={tx(f, 'title')}>
-                      <img src={f.cover_url || '/media/documents.webp'} alt="" loading="lazy" />
-                      {summary ? <span className="lib-type is-summary"><Icon name="file" size={16} />{u.summaryBadge}</span> : f.file_url && <span className="lib-type"><Icon name="file" size={16} />{ext(f.file_url)}</span>}
-                    </Link>
-                    <div className="lib-body">
-                      <span className="lib-cat">{u.libCats[f.category] || f.category}</span>
-                      <h3><Link to={to}>{tx(f, 'title')}</Link></h3>
-                      {tx(f, 'description') && <p>{tx(f, 'description')}</p>}
-                      <div className="lib-meta">{fmtDate(f.published_at, lang)}{f.pages ? ` · ${f.pages} ${lang === 'ar' ? 'صفحة' : 'pages'}` : ''}</div>
-                      <div className="lib-btns">
-                        {summary ? (
-                          <>
-                            <Link className="btn btn-lime btn-sm" to={to}><Icon name="mail" size={16} />{u.requestFull}</Link>
-                            {f.file_url && <a className="plus-btn" href={f.file_url} download><i><Icon name="download" size={15} /></i>{u.downloadSummary}</a>}
-                          </>
-                        ) : f.file_url ? (
-                          <>
-                            <a className="btn btn-lime btn-sm" href={f.file_url} download><Icon name="download" size={16} />{u.download}</a>
-                            <a className="plus-btn" href={f.file_url} target="_blank" rel="noreferrer"><i><Icon name="eye" size={15} /></i>{u.view}</a>
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
+              {list.map((f, k) => <LibCard key={f.id || k} f={f} k={k} />)}
             </div>
           ) : <p className="lib-empty">{u.noFiles}</p>}
         </div>
       </section>
       <CtaBand />
     </>
+  )
+}
+
+function StudySteps() {
+  const { u } = useLang()
+  return (
+    <section className="sec studies-steps-sec">
+      <div className="wrap">
+        <h2 className="studies-steps-h" data-reveal>{u.howGetFull}</h2>
+        <ol className="studies-steps">
+          {[u.step1, u.step2, u.step3].map((t, k) => <li key={k} data-reveal style={{ transitionDelay: `${k * 80}ms` }}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
+        </ol>
+      </div>
+    </section>
   )
 }
 

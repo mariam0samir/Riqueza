@@ -4,7 +4,7 @@ import { useLang } from '../lib/i18n'
 import { useBlock, useContent } from '../lib/content'
 import { lines, pairs, rows, paragraphs, pad2 } from '../lib/parse'
 import { Icon, Counter, Slider, SectionHead, Accordion, useConsult } from '../components/ui'
-import { PlusBtn, TwoCol, WideImage, Showcase, Finder, Updates, Collage, ProfileBand } from '../components/sections'
+import { PlusBtn, TwoCol, WideImage, Showcase, Finder, Updates, Collage, ProfileBand, StudiesBand } from '../components/sections'
 
 /* مساعد: نسبة تقدّم العنصر مع السكرول (0 → 1) */
 function useProgress(ref, mode = 'through') {
@@ -448,7 +448,7 @@ export function CtaBand() {
 // ترتيب أقسام الرئيسية بيتحدد من لوحة التحكم (الرئيسية ← ترتيب الأقسام)
 export const HOME_SECTIONS = {
   hero: 'الواجهة الرئيسية (صور/فيديو + الأرقام)', intro: 'عن ركويزا (عنوان ونص)', image: 'الصورة العريضة', showcase: 'عرض الخدمات بالتبويبات',
-  finder: 'ابحث عن الخدمة المناسبة', updates: 'آخر الأخبار', values: 'القيم (كروت فوق صورة)', clients: 'شريط العملاء', profile: 'تحميل الملف التعريفي',
+  finder: 'ابحث عن الخدمة المناسبة', updates: 'آخر الأخبار', values: 'القيم (كروت فوق صورة)', clients: 'شريط العملاء', profile: 'تحميل الملف التعريفي', studies: 'نبذات الدراسات (من المكتبة)',
   stats: 'شريط الأرقام', howwework: 'كيف نعمل (سكرول بالعرض)', chairman: 'كلمة رئيس المجلس', cta: 'بانر احجز استشارة',
 }
 export default function Home() {
@@ -458,6 +458,7 @@ export default function Home() {
   let all = lines(h.sections)
   // لو الترتيب المحفوظ قديم ومفيهوش تحميل الملف التعريفي، بنحطه بعد شريط العملاء
   if (!all.some((k) => k.replace(/^-/, '') === 'profile')) { const i = all.indexOf('clients'); all = i >= 0 ? [...all.slice(0, i + 1), 'profile', ...all.slice(i + 1)] : [...all, 'profile'] }
+  if (!all.some((k) => k.replace(/^-/, '') === 'studies')) { const i = all.indexOf('profile'); all = i >= 0 ? [...all.slice(0, i + 1), 'studies', ...all.slice(i + 1)] : [...all, 'studies'] }
   const order = all.filter((k) => !k.startsWith('-') && HOME_SECTIONS[k])
   const render = {
     hero: () => <Hero />,
@@ -469,6 +470,7 @@ export default function Home() {
     values: () => <Collage />,
     clients: () => <ClientsBig />,
     profile: () => <ProfileBand />,
+    studies: () => <StudiesBand />,
     stats: () => <Stats />,
     howwework: () => <HowWeWork />,
     chairman: () => <Chairman />,
