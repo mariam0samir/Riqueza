@@ -1,0 +1,5 @@
+# منع فتح ملفات الإعدادات والمكتبة مباشرة من المتصفح
+<FilesMatch "^(config\.php|config\.sample\.php|lib\.php|schema\.sql|seed\.json)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

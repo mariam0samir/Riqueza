@@ -1,17 +1,16 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { db } from './backend'
 import { DEFAULT_DATA } from '../data/defaults'
 
 const ContentCtx = createContext({ data: DEFAULT_DATA, ready: false })
 
 const TABLES = ['services', 'board', 'clients', 'posts', 'gallery', 'videos', 'jobs', 'library']
 
-// بيحمّل كل المحتوى من Supabase مرة واحدة. أي جدول فاضي أو فيه مشكلة → المحتوى الافتراضي.
+// بيحمّل كل المحتوى من الباك اند (PHP + MySQL) مرة واحدة. أي جدول فاضي أو فيه مشكلة → المحتوى الافتراضي.
 async function loadAll() {
-  if (!supabase) return DEFAULT_DATA
   const [blocksRes, ...tableRes] = await Promise.all([
-    supabase.from('blocks').select('key,data'),
-    ...TABLES.map((t) => supabase.from(t).select('*').eq('active', true).order('sort_order', { ascending: true })),
+    db.from('blocks').select('key,data'),
+    ...TABLES.map((t) => db.from(t).select('*').eq('active', true).order('sort_order', { ascending: true })),
   ])
   const data = { ...DEFAULT_DATA, blocks: { ...DEFAULT_DATA.blocks } }
   if (!blocksRes.error) {
@@ -29,7 +28,7 @@ async function loadAll() {
 }
 
 export function ContentProvider({ children }) {
-  const [state, setState] = useState({ data: DEFAULT_DATA, ready: !supabase })
+  const [state, setState] = useState({ data: DEFAULT_DATA, ready: false })
   useEffect(() => {
     let alive = true
     loadAll()
@@ -50,7 +49,6 @@ export const validPhone = (v) => { const d = cleanPhone(v).replace(/\D/g, ''); r
 export const phoneInput = { type: 'tel', inputMode: 'tel', dir: 'ltr', maxLength: 16, pattern: '\\+?[0-9]{8,15}', onInput: (e) => { const c = cleanPhone(e.target.value); if (c !== e.target.value) e.target.value = c } }
 
 export async function sendMessage(payload) {
-  if (!supabase) throw new Error('not-configured')
-  const { error } = await supabase.from('messages').insert({ ...payload, is_read: false })
+  const { error } = await db.from('messages').insert({ ...payload, is_read: false })
   if (error) throw error
 }

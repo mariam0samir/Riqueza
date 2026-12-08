@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, Link, useParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { db, uploadFile } from '../lib/backend'
 import { BLOCKS } from '../data/defaults'
 import './admin.css'
 
@@ -110,11 +110,7 @@ const SOURCES = { footer: 'فورم أسفل الصفحة', contact: 'تواصل
 
 /* ═══════════ أدوات ═══════════ */
 async function upload(file) {
-  const ext = file.name.split('.').pop().toLowerCase()
-  const path = `${new Date().toISOString().slice(0, 7)}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`
-  const { error } = await supabase.storage.from('media').upload(path, file, { cacheControl: '31536000', upsert: false })
-  if (error) throw error
-  return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
+  return uploadFile(file)
 }
 function useToast() {
   const [t, setT] = useState(null)
@@ -216,8 +212,8 @@ function Login() {
   const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const go = async (e) => {
     e.preventDefault(); setBusy(true); setErr('')
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pw })
-    if (error) setErr('الإيميل أو كلمة السر غلط'); setBusy(false)
+    const { error } = await db.auth.signInWithPassword({ email: email.trim(), password: pw })
+    if (error) setErr(error.message || 'الإيميل أو كلمة السر غلط'); setBusy(false)
   }
   return (
     <div className="ad-login">
@@ -240,7 +236,7 @@ function BlockEditor({ k, toast }) {
   const [data, setData] = useState(null); const [saving, setSaving] = useState(false)
   useEffect(() => {
     setData(null)
-    supabase.from('blocks').select('data').eq('key', k).maybeSingle().then(({ data: row }) => setData({ ...defaults, ...(row?.data || {}) }))
+    db.from('blocks').select('data').eq('key', k).maybeSingle().then(({ data: row }) => setData({ ...defaults, ...(row?.data || {}) }))
   }, [k])
   const keys = Object.keys(defaults)
   const groups = useMemo(() => {
@@ -255,7 +251,7 @@ function BlockEditor({ k, toast }) {
   if (!data) return <div className="ad-loading" />
   const save = async () => {
     setSaving(true)
-    const { error } = await supabase.from('blocks').upsert({ key: k, data, updated_at: new Date().toISOString() })
+    const { error } = await db.from('blocks').upsert({ key: k, data, updated_at: new Date().toISOString() })
     setSaving(false); toast(error ? 'حصل خطأ: ' + error.message : 'تم الحفظ ✓ — هيظهر في الموقع بعد تحديث الصفحة', Boolean(error))
   }
   const [title, hint] = BLOCK_INFO[k] || [k, '']
@@ -286,7 +282,7 @@ function BlockEditor({ k, toast }) {
 function TableManager({ name, toast }) {
   const cfg = TABLES[name]
   const [rows, setRows] = useState(null); const [edit, setEdit] = useState(null); const [q, setQ] = useState(''); const [cat, setCat] = useState('')
-  const load = () => supabase.from(name).select('*').order('sort_order').order('created_at').then(({ data, error }) => { if (error) toast(error.message, true); setRows(data || []) })
+  const load = () => db.from(name).select('*').order('sort_order').order('created_at').then(({ data, error }) => { if (error) toast(error.message, true); setRows(data || []) })
   useEffect(() => { setRows(null); setEdit(null); setQ(''); setCat(''); load() }, [name])
 
   const blank = () => Object.fromEntries([...cfg.fields.map((f) => [f.k, f.type === 'check' ? false : f.type === 'select' ? f.options[0][0] : '']), ['active', true], ['sort_order', (rows?.length || 0) + 1]])
@@ -297,19 +293,19 @@ function TableManager({ name, toast }) {
     const payload = { ...edit }; delete payload.created_at
     if (payload.published_at === '') payload.published_at = null
     if (payload.pages === '') payload.pages = null
-    const res = payload.id ? await supabase.from(name).update(payload).eq('id', payload.id) : await supabase.from(name).insert(payload)
+    const res = payload.id ? await db.from(name).update(payload).eq('id', payload.id) : await db.from(name).insert(payload)
     if (res.error) return toast('خطأ: ' + res.error.message, true)
     toast('تم الحفظ ✓'); setEdit(null); load()
   }
   const remove = async (r) => {
     if (!confirm(`حذف "${cfg.display(r) || ''}" نهائيًا؟`)) return
-    const { error } = await supabase.from(name).delete().eq('id', r.id)
+    const { error } = await db.from(name).delete().eq('id', r.id)
     toast(error ? error.message : 'تم الحذف', Boolean(error)); load()
   }
-  const patch = async (r, p) => { const { error } = await supabase.from(name).update(p).eq('id', r.id); if (error) toast(error.message, true); load() }
+  const patch = async (r, p) => { const { error } = await db.from(name).update(p).eq('id', r.id); if (error) toast(error.message, true); load() }
   const move = async (i, d) => {
     const list = [...view]; const a = list[i], b = list[i + d]; if (!b) return
-    await Promise.all([supabase.from(name).update({ sort_order: b.sort_order }).eq('id', a.id), supabase.from(name).update({ sort_order: a.sort_order === b.sort_order ? a.sort_order + d : a.sort_order }).eq('id', b.id)])
+    await Promise.all([db.from(name).update({ sort_order: b.sort_order }).eq('id', a.id), db.from(name).update({ sort_order: a.sort_order === b.sort_order ? a.sort_order + d : a.sort_order }).eq('id', b.id)])
     load()
   }
 
@@ -366,7 +362,7 @@ function TableManager({ name, toast }) {
 function Inbox({ toast, onCount }) {
   const [rows, setRows] = useState(null); const [src, setSrc] = useState(''); const [open, setOpen] = useState(null)
   const [err, setErr] = useState('')
-  const load = () => supabase.from('messages').select('*').order('created_at', { ascending: false }).limit(500).then(({ data, error }) => {
+  const load = () => db.from('messages').select('*').order('created_at', { ascending: false }).limit(500).then(({ data, error }) => {
     if (error) { console.error('[Riqueza] تحميل الرسائل:', error); setErr(error.message); setRows([]); return }
     setErr(''); setRows(data || []); onCount((data || []).filter((m) => !m.is_read).length)
   })
@@ -376,8 +372,8 @@ function Inbox({ toast, onCount }) {
     document.addEventListener('visibilitychange', on); const t = setInterval(load, 60000)
     return () => { document.removeEventListener('visibilitychange', on); clearInterval(t) }
   }, [])
-  const read = async (m) => { setOpen(open === m.id ? null : m.id); if (!m.is_read) { await supabase.from('messages').update({ is_read: true }).eq('id', m.id); load() } }
-  const del = async (m) => { if (!confirm('حذف الرسالة؟')) return; await supabase.from('messages').delete().eq('id', m.id); toast('تم الحذف'); load() }
+  const read = async (m) => { setOpen(open === m.id ? null : m.id); if (!m.is_read) { await db.from('messages').update({ is_read: true }).eq('id', m.id); load() } }
+  const del = async (m) => { if (!confirm('حذف الرسالة؟')) return; await db.from('messages').delete().eq('id', m.id); toast('تم الحذف'); load() }
   const kind = (m) => String(m.source || 'contact').split(':')[0]
   const view = (rows || []).filter((m) => !src || kind(m) === src)
   const csv = () => {
@@ -431,7 +427,7 @@ function Inbox({ toast, onCount }) {
 function Dashboard({ unread }) {
   const [counts, setCounts] = useState({})
   useEffect(() => {
-    Object.keys(TABLES).forEach((t) => supabase.from(t).select('id', { count: 'exact', head: true }).then(({ count }) => setCounts((c) => ({ ...c, [t]: count ?? 0 }))))
+    Object.keys(TABLES).forEach((t) => db.from(t).select('id', { count: 'exact', head: true }).then(({ count }) => setCounts((c) => ({ ...c, [t]: count ?? 0 }))))
   }, [])
   return (
     <section className="ad-panel">
@@ -456,25 +452,21 @@ export default function AdminApp() {
   const [toastEl, toast] = useToast()
   useEffect(() => {
     document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; document.title = 'لوحة التحكم — Riqueza'
-    if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    db.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = db.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => sub.subscription.unsubscribe()
   }, [])
   useEffect(() => {
     if (!session) { setIsAdmin(null); return }
-    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(Boolean(data)))
-    supabase.from('messages').select('id', { count: 'exact', head: true }).eq('is_read', false).then(({ count }) => setUnread(count || 0))
+    db.rpc('is_admin').then(({ data }) => setIsAdmin(Boolean(data)))
+    db.from('messages').select('id', { count: 'exact', head: true }).eq('is_read', false).then(({ count }) => setUnread(count || 0))
   }, [session])
 
-  if (!supabase) return (
-    <div className="ad-login"><div className="ad-box"><img src="/logo.svg" alt="" /><h1>لوحة التحكم مش متوصلة</h1><p className="ad-note">لازم تضيف <code>VITE_SUPABASE_URL</code> و <code>VITE_SUPABASE_ANON_KEY</code> في ملف <code>.env</code> أو في إعدادات Vercel (Environment Variables) وبعدين Redeploy. التفاصيل في README.</p><Link to="/" className="ad-back">← الرجوع للموقع</Link></div></div>
-  )
   if (session === undefined) return <div className="ad-loading full" />
   if (!session) return <Login />
   if (isAdmin === null) return <div className="ad-loading full" />
   if (!isAdmin) return (
-    <div className="ad-login"><div className="ad-box"><img src="/logo.svg" alt="" /><h1>الحساب ده مش أدمن</h1><p className="ad-note">{session.user.email}<br />شغّل أمر إضافة الأدمن في Supabase SQL Editor (موجود في آخر schema.sql) بالإيميل ده.</p><button type="button" className="ad-btn" onClick={() => supabase.auth.signOut()}>تسجيل خروج</button></div></div>
+    <div className="ad-login"><div className="ad-box"><img src="/logo.svg" alt="" /><h1>الحساب ده مش أدمن</h1><p className="ad-note">{session.user.email}<br />الحساب ده مش موجود في جدول الأدمن. أضيفيه من صفحة /api/setup.php.</p><button type="button" className="ad-btn" onClick={() => db.auth.signOut()}>تسجيل خروج</button></div></div>
   )
 
   const nav = (to, label, extra) => <NavLink to={to} end onClick={() => setSide(false)}>{label}{extra}</NavLink>
@@ -495,7 +487,7 @@ export default function AdminApp() {
         </nav>
         <div className="ad-side-foot">
           <a href="/" target="_blank" rel="noreferrer">عرض الموقع ↗</a>
-          <button onClick={() => supabase.auth.signOut()}>خروج</button>
+          <button onClick={() => db.auth.signOut()}>خروج</button>
           <small dir="ltr">{session.user.email}</small>
         </div>
       </aside>

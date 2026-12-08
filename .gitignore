@@ -3,3 +3,6 @@ dist
 .env
 .env.local
 .DS_Store
+
+# إعدادات الباك اند (فيها كلمة سر قاعدة البيانات)
+public/api/config.php
