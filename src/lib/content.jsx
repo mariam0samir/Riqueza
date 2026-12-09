@@ -59,8 +59,10 @@ async function sendViaFormSubmit(p) {
   const src = String(p.source || '').split(':')[0]
   const to = FALLBACK_TO[src] || FALLBACK_TO.default
   const title = FALLBACK_LABELS[src] || 'رسالة جديدة من الموقع'
-  const fields = { 'النوع': title, 'الاسم': p.name, 'الهاتف': p.phone, 'الإيميل': p.email, 'الشركة': p.company, 'الخدمة / الموضوع': p.subject, 'الرسالة': p.body, 'الرابط': p.link }
-  const body = { _subject: `${title} — ${p.name || ''}`, _template: 'table', _captcha: 'false' }
+  // أسماء الخانات لازم تكون إنجليزي — FormSubmit بيرجّع 500 مع الأسماء العربي. القيم نفسها عادي تكون عربي.
+  const fields = { Type: title, Name: p.name, Phone: p.phone, Email: p.email, Company: p.company, Service: p.subject, Message: p.body, Page: p.link }
+  const kind = src === 'online' ? 'Online consultation (Zoom)' : src === 'careers' ? 'Job application' : 'Contact request'
+  const body = { _subject: `Riqueza website - ${kind}`, _template: 'table', _captcha: 'false' }
   for (const [k, v] of Object.entries(fields)) if (v) body[k] = v
   if (p.email) body._replyto = p.email
   const res = await fetch(`https://formsubmit.co/ajax/${to}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
