@@ -15,11 +15,11 @@ async function call(route, body, isForm = false) {
   try {
     const res = await fetch(`${BASE}/?r=${route}`, { method: 'POST', headers, body: isForm ? body : JSON.stringify(body || {}) })
     const json = await res.json().catch(() => null)
-    if (!json) return { data: null, error: { message: `الخادم رجّع رد غير متوقع (${res.status})` } }
+    if (!json) return { data: null, error: { message: `الخادم رجّع رد غير متوقع (${res.status})`, unavailable: true } }
     if (res.status === 401 && route !== 'login' && tok) { setToken(''); emit(null) } // انتهت الجلسة
     return { data: json.data ?? null, count: json.count ?? null, error: json.error || null }
   } catch {
-    return { data: null, error: { message: 'مش قادر يوصل للخادم — اتأكدي من الإنترنت أو إن فولدر api مرفوع' } }
+    return { data: null, error: { message: 'مش قادر يوصل للخادم — اتأكدي من الإنترنت أو إن فولدر api مرفوع', unavailable: true } }
   }
 }
 

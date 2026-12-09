@@ -48,7 +48,29 @@ export const cleanPhone = (v) => String(v || '').replace(/[٠-٩]/g, (d) => '٠�
 export const validPhone = (v) => { const d = cleanPhone(v).replace(/\D/g, ''); return d.length >= 8 && d.length <= 15 }
 export const phoneInput = { type: 'tel', inputMode: 'tel', dir: 'ltr', maxLength: 16, pattern: '\\+?[0-9]{8,15}', onInput: (e) => { const c = cleanPhone(e.target.value); if (c !== e.target.value) e.target.value = c } }
 
+// ─── إرسال رسائل الفورمات ───
+// الطبيعي: الرسالة بتتسجل في لوحة التحكم والـ PHP بيبعت الإيميل.
+// احتياطي: لو الباك اند مش موجود (زي نسخة Vercel قبل الرفع على cPanel) الرسالة بتتبعت إيميل مباشرة عن طريق FormSubmit.
+const FALLBACK_TO = { online: 'info@riqueza-eg.com', default: 'riquezaconsulting123@gmail.com' }
+const FALLBACK_LABELS = { online: 'طلب استشارة أونلاين (Zoom)', library: 'طلب دراسة كاملة من المكتبة', consult: 'طلب استشارة', popup: 'طلب استشارة (البوب أب)',
+  contact: 'رسالة من صفحة تواصل معنا', footer: 'رسالة من أسفل الموقع', service: 'طلب من صفحة خدمة', careers: 'طلب توظيف' }
+
+async function sendViaFormSubmit(p) {
+  const src = String(p.source || '').split(':')[0]
+  const to = FALLBACK_TO[src] || FALLBACK_TO.default
+  const title = FALLBACK_LABELS[src] || 'رسالة جديدة من الموقع'
+  const fields = { 'النوع': title, 'الاسم': p.name, 'الهاتف': p.phone, 'الإيميل': p.email, 'الشركة': p.company, 'الخدمة / الموضوع': p.subject, 'الرسالة': p.body, 'الرابط': p.link }
+  const body = { _subject: `${title} — ${p.name || ''}`, _template: 'table', _captcha: 'false' }
+  for (const [k, v] of Object.entries(fields)) if (v) body[k] = v
+  if (p.email) body._replyto = p.email
+  const res = await fetch(`https://formsubmit.co/ajax/${to}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
+  const json = await res.json().catch(() => null)
+  if (!res.ok || !json || String(json.success) !== 'true') throw new Error(json?.message || `FormSubmit ${res.status}`)
+}
+
 export async function sendMessage(payload) {
   const { error } = await db.from('messages').insert({ ...payload, is_read: false })
-  if (error) throw error
+  if (!error) return
+  if (error.unavailable) return sendViaFormSubmit(payload)
+  throw error
 }
