@@ -508,7 +508,7 @@ function Users({ toast }) {
         <div className="ad-field full"><button className="ad-btn" disabled={busy}>تغيير</button></div>
       </form>
       <h3 className="ad-sub">تجربة وصول الإيميلات</h3>
-      <p className="ad-note">كل الفورمات (تواصل معنا، الاستشارة، الاستشارة الأونلاين، طلب دراسة، التوظيف) بتبعت على الإيميل المكتوب في config.php. الزرار ده بيبعت رسالة تجربة عليه.</p>
+      <p className="ad-note">طلبات الاستشارة الأونلاين (الميتنج) بتوصل على info@riqueza-eg.com، وباقي الفورمات (تواصل معنا، الاستشارة، الخدمات، المكتبة، التوظيف) بتوصل على riquezaconsulting123@gmail.com — والاتنين بيتسجلوا هنا في «الرسائل». الزرار ده بيبعت رسالة تجربة على الإيميلين.</p>
       <div className="ad-form"><div className="ad-field full"><button type="button" className="ad-btn ghost" disabled={busy} onClick={mailTest}>ابعت إيميل تجربة</button></div></div>
     </section>
   )

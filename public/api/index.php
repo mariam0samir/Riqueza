@@ -167,11 +167,11 @@ function insert_message(array $v): void {
 
 // إرسال كل طلب جديد على إيميل الشركة (notify_email في config.php)
 function notify_email(array $m): void {
-  $to = trim((string)(cfg('notify_email') ?? ''));
+  $src = explode(':', (string)$m['source'])[0];
+  $to = notify_target($src);
   if ($to === '') return;
   $labels = ['online' => 'طلب استشارة أونلاين (Zoom)', 'library' => 'طلب دراسة كاملة من المكتبة', 'consult' => 'طلب استشارة', 'popup' => 'طلب استشارة (البوب أب)',
              'contact' => 'رسالة من صفحة تواصل معنا', 'footer' => 'رسالة من أسفل الموقع', 'service' => 'طلب من صفحة خدمة', 'careers' => 'طلب توظيف'];
-  $src = explode(':', (string)$m['source'])[0];
   $title = $labels[$src] ?? 'رسالة جديدة من الموقع';
   $host = preg_replace('/[^a-z0-9.\-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'riqueza-eg.com'));
   $from = trim((string)(cfg('mail_from') ?? '')) ?: ('no-reply@' . preg_replace('/^www\./', '', $host));
@@ -188,16 +188,30 @@ function notify_email(array $m): void {
   if (!empty($m['email']) && filter_var($m['email'], FILTER_VALIDATE_EMAIL)) $headers[] = 'Reply-To: ' . $clean($m['email']);
   send_mail($clean($to), $subject, $body, $headers, $clean($from));
 }
+/** مين يستلم: notify_routes حسب نوع الفورم (مثلاً online → info@)، وإلا notify_email */
+function notify_target(string $src): string {
+  $routes = cfg('notify_routes');
+  if (is_array($routes) && !empty($routes[$src])) return trim((string)$routes[$src]);
+  return trim((string)(cfg('notify_email') ?? ''));
+}
 function handle_mail_test(): void {
-  $a = require_admin();
-  $to = trim((string)(cfg('notify_email') ?? ''));
-  if ($to === '') fail('مفيش notify_email في config.php', 400);
+  require_admin();
+  $targets = [];
+  $add = function (string $to, string $what) use (&$targets) { if ($to !== '') $targets[$to][] = $what; };
+  $add(trim((string)(cfg('notify_email') ?? '')), 'باقي الفورمات (تواصل معنا، الاستشارة، الخدمات، المكتبة، التوظيف)');
+  foreach ((array)(cfg('notify_routes') ?? []) as $src => $to) $add(trim((string)$to), $src === 'online' ? 'الاستشارة الأونلاين (الميتنج)' : (string)$src);
+  if (!$targets) fail('مفيش notify_email في config.php', 400);
   $from = trim((string)(cfg('mail_from') ?? '')) ?: 'no-reply@riqueza-eg.com';
-  $subject = '=?UTF-8?B?' . base64_encode('تجربة إيميل من موقع ركويزا') . '?=';
   $headers = ['From: =?UTF-8?B?' . base64_encode('موقع ركويزا') . '?= <' . $from . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit'];
-  $err = send_mail($to, $subject, "دي رسالة تجربة من لوحة التحكم.\nلو وصلتك، يبقى كل فورمات الموقع هتوصل هنا.\n\nالتاريخ: " . date('Y-m-d H:i'), $headers, $from);
-  if ($err !== '') fail('الإيميل ما اتبعتش: ' . $err, 500);
-  out(['data' => ['to' => $to, 'via' => cfg('smtp_host') ? 'smtp' : 'mail'], 'error' => null]);
+  $sent = []; $errors = [];
+  foreach ($targets as $to => $whats) {
+    $subject = '=?UTF-8?B?' . base64_encode('تجربة إيميل من موقع ركويزا') . '?=';
+    $body = "دي رسالة تجربة من لوحة التحكم.\nالإيميل ده هيستقبل: " . implode('، ', $whats) . "\n\nالتاريخ: " . date('Y-m-d H:i');
+    $err = send_mail($to, $subject, $body, $headers, $from);
+    if ($err === '') $sent[] = $to; else $errors[] = "$to: $err";
+  }
+  if ($errors) fail('الإيميل ما اتبعتش — ' . implode(' | ', $errors), 500);
+  out(['data' => ['to' => implode(' و ', $sent), 'via' => cfg('smtp_host') ? 'smtp' : 'mail'], 'error' => null]);
 }
 
 
