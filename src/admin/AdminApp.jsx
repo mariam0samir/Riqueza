@@ -62,11 +62,11 @@ const LABELS = {
   board_image_url: 'مجلس الإدارة: صورة الغلاف', board_title: 'مجلس الإدارة: العنوان',
   clients_image_url: 'العملاء: صورة الغلاف', clients_text: 'العملاء: النص', insights_image_url: 'المعرفة: صورة الغلاف',
   library_image_url: 'المكتبة: صورة الغلاف', media_image_url: 'الميديا: صورة الغلاف', careers_image_url_p: 'الوظائف: صورة الغلاف',
-  how_title: 'عنوان الخطوات', steps: 'الخطوات (سطر لكل خطوة)', button: 'نص زر الإرسال', success: 'الرسالة بعد الإرسال',
+  how_title: 'عنوان الخطوات', steps: 'الخطوات (سطر لكل خطوة)', success: 'الرسالة بعد الإرسال',
   band_title: 'عنوان القسم في الرئيسية', band_text: 'نص القسم في الرئيسية',
   contact_image_url: 'تواصل: صورة الغلاف', contact_title: 'تواصل: العنوان', form_title: 'عنوان فورم التواصل (أسفل الصفحات)',
 }
-const labelFor = (blockKey, base) => (blockKey === 'online' && base === 'form_title') ? 'عنوان الفورم' : (blockKey === 'online' && base === 'image_url') ? 'صورة الغلاف (اختياري)' : (blockKey === 'pages' && base === 'careers_image_url') ? 'الوظائف: صورة الغلاف' : (blockKey === 'groups' && base === 'items') ? 'المجموعات' : (LABELS[base] || base)
+const labelFor = (blockKey, base) => (blockKey === 'online' && base === 'form_title') ? 'عنوان الفورم' : (blockKey === 'online' && base === 'button') ? 'نص زر الإرسال' : (blockKey === 'online' && base === 'image_url') ? 'صورة الغلاف (اختياري)' : (blockKey === 'pages' && base === 'careers_image_url') ? 'الوظائف: صورة الغلاف' : (blockKey === 'groups' && base === 'items') ? 'المجموعات' : (LABELS[base] || base)
 
 // جداول المحتوى: [المفتاح، النوع، العنوان]
 const T = (k, type, label, extra = {}) => ({ k, type, label, ...extra })
