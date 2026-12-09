@@ -31,6 +31,7 @@ try {
     case 'logout':   handle_logout(); break;
     case 'is_admin': out(['data' => (bool)current_admin(), 'error' => null]);
     case 'upload':   handle_upload(); break;
+    case 'admins':   handle_admins($body); break;
     case 'health':   db()->query('SELECT 1'); out(['data' => 'ok', 'error' => null]);
     default:         fail('مسار غير معروف', 404);
   }
@@ -232,4 +233,44 @@ function handle_upload(): void {
   $fname = time() . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
   if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $fname)) fail('فشل حفظ الملف', 500);
   out(['data' => ['url' => rtrim((string)cfg('upload_url'), '/') . '/' . $sub . '/' . $fname], 'error' => null]);
+}
+
+/* ═══════════ مستخدمي لوحة التحكم ═══════════ */
+function handle_admins(array $b): void {
+  $me = require_admin();
+  $op = (string)($b['op'] ?? 'list');
+  $pdo = db();
+  if ($op === 'list') {
+    $rows = $pdo->query('SELECT id, email, created_at FROM admins ORDER BY id')->fetchAll();
+    out(['data' => array_map(fn($r) => ['id' => (int)$r['id'], 'email' => $r['email'], 'created_at' => $r['created_at'] ? date('c', strtotime($r['created_at'])) : null, 'me' => (int)$r['id'] === (int)$me['id']], $rows), 'error' => null]);
+  }
+  if ($op === 'add') {
+    $email = mb_strtolower(trim((string)($b['email'] ?? '')));
+    $pass = (string)($b['password'] ?? '');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('الإيميل غير صحيح');
+    if (mb_strlen($pass) < 8) fail('كلمة السر لازم تكون 8 حروف على الأقل');
+    $st = $pdo->prepare('SELECT COUNT(*) FROM admins WHERE email = ?'); $st->execute([$email]);
+    if ((int)$st->fetchColumn() > 0) fail('الإيميل ده موجود بالفعل');
+    $pdo->prepare('INSERT INTO admins (email, password_hash, created_at) VALUES (?, ?, ?)')->execute([$email, password_hash($pass, PASSWORD_DEFAULT), now()]);
+    out(['data' => null, 'error' => null]);
+  }
+  if ($op === 'delete') {
+    $id = (int)($b['id'] ?? 0);
+    if ($id === (int)$me['id']) fail('مينفعش تمسحي حسابك وإنتي داخلة بيه');
+    if ((int)$pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn() <= 1) fail('لازم يفضل أدمن واحد على الأقل');
+    $pdo->prepare('DELETE FROM sessions WHERE admin_id = ?')->execute([$id]);
+    $pdo->prepare('DELETE FROM admins WHERE id = ?')->execute([$id]);
+    out(['data' => null, 'error' => null]);
+  }
+  if ($op === 'password') {
+    $cur = (string)($b['current'] ?? ''); $new = (string)($b['password'] ?? '');
+    $st = $pdo->prepare('SELECT password_hash FROM admins WHERE id = ?'); $st->execute([$me['id']]);
+    if (!password_verify($cur, (string)$st->fetchColumn())) fail('كلمة السر الحالية غلط');
+    if (mb_strlen($new) < 8) fail('كلمة السر الجديدة لازم تكون 8 حروف على الأقل');
+    $pdo->prepare('UPDATE admins SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $me['id']]);
+    $tok = auth_token();
+    $pdo->prepare('DELETE FROM sessions WHERE admin_id = ? AND token_hash <> ?')->execute([$me['id'], hash('sha256', $tok)]);
+    out(['data' => null, 'error' => null]);
+  }
+  fail('عملية غير مدعومة');
 }

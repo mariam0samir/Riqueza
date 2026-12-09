@@ -24,8 +24,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $msg = 'الصفحة مقفولة — لازم setup_key صحيح من config.php';
   } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     $msg = 'الإيميل غير صحيح';
-  } elseif (mb_strlen($pass) < 10) {
-    $msg = 'كلمة السر لازم تكون 10 حروف على الأقل';
+  } elseif (mb_strlen($pass) < 8) {
+    $msg = 'كلمة السر لازم تكون 8 حروف على الأقل';
   } else {
     $hash = password_hash($pass, PASSWORD_DEFAULT);
     $st = db()->prepare('SELECT id FROM admins WHERE email = ?');
@@ -63,7 +63,7 @@ button{margin-top:20px;width:100%;padding:13px;border:0;border-radius:10px;backg
   <p><?= $count === 0 ? 'اعملي أول حساب أدمن للوحة التحكم.' : 'إضافة أدمن جديد أو تغيير كلمة سر أدمن موجود.' ?></p>
   <form method="post" autocomplete="off">
     <label>الإيميل</label><input name="email" type="email" dir="ltr" required>
-    <label>كلمة السر (10 حروف على الأقل)</label><input name="password" type="password" dir="ltr" minlength="10" required>
+    <label>كلمة السر (8 حروف على الأقل)</label><input name="password" type="password" dir="ltr" minlength="8" required>
     <?php if ($count > 0): ?><label>setup_key</label><input name="setup_key" type="password" dir="ltr" required><?php endif; ?>
     <button>حفظ</button>
   </form>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, Link, useParams } from 'react-router-dom'
-import { db, uploadFile } from '../lib/backend'
+import { db, uploadFile, admins } from '../lib/backend'
 import { BLOCKS } from '../data/defaults'
 import './admin.css'
 
@@ -24,6 +24,8 @@ const BLOCK_INFO = {
   licenses: ['التراخيص والاعتمادات', 'كل سطر: الرقم | العنوان | النص', 'pages'],
   structure: ['الهيكل التنظيمي', 'كل سطر: الإدارة | قسم ؛ قسم ؛ قسم', 'pages'],
   invest: ['استثمر في مصر', 'كل سطر: العنوان | النص', 'pages'],
+  online: ['صفحة الاستشارة الأونلاين (Zoom)', 'العناوين والخطوات ورسالة النجاح في صفحة الحجز الأونلاين', 'pages'],
+  studies: ['ملخصات الدراسات (صفحة الإعلانات + قسم الرئيسية)', 'عناوين صفحة /studies والخطوات، وعنوان قسم النبذات في الرئيسية', 'pages'],
   popup: ['النافذة المنبثقة (البوب أب)', 'التأخير بالثواني قبل ظهورها', 'general'],
   contact: ['بيانات التواصل', 'التليفونات: رقم في كل سطر — الواتساب بالصيغة الدولية بدون +', 'general'],
   social: ['السوشيال ميديا', 'سيب الخانة فاضية لو مش عايز الأيقونة تظهر', 'general'],
@@ -33,7 +35,7 @@ const BLOCK_GROUPS = [['home', 'الصفحة الرئيسية'], ['pages', 'ال
 // أقسام الصفحة الرئيسية اللي ينفع ترتيبها
 const HOME_SECTION_NAMES = {
   hero: 'الواجهة (السلايدر)', intro: 'عن ركويزا + الرسالة والرؤية', image: 'الصورة العريضة', showcase: 'خدماتنا (فلتر بالمجموعات)',
-  finder: 'ابحث عن خدمتك', updates: 'آخر الأخبار', values: 'قيمنا (سكشن الصور)', clients: 'شريط العملاء', profile: 'تحميل الملف التعريفي',
+  finder: 'ابحث عن خدمتك', updates: 'آخر الأخبار', values: 'قيمنا (سكشن الصور)', clients: 'شريط العملاء', profile: 'تحميل الملف التعريفي', studies: 'نبذات الدراسات (من المكتبة)',
   stats: 'الأرقام', howwework: 'كيف نعمل', chairman: 'كلمة رئيس المجلس', cta: 'شريط الاستشارة',
 }
 
@@ -60,9 +62,11 @@ const LABELS = {
   board_image_url: 'مجلس الإدارة: صورة الغلاف', board_title: 'مجلس الإدارة: العنوان',
   clients_image_url: 'العملاء: صورة الغلاف', clients_text: 'العملاء: النص', insights_image_url: 'المعرفة: صورة الغلاف',
   library_image_url: 'المكتبة: صورة الغلاف', media_image_url: 'الميديا: صورة الغلاف', careers_image_url_p: 'الوظائف: صورة الغلاف',
+  how_title: 'عنوان الخطوات', steps: 'الخطوات (سطر لكل خطوة)', button: 'نص زر الإرسال', success: 'الرسالة بعد الإرسال',
+  band_title: 'عنوان القسم في الرئيسية', band_text: 'نص القسم في الرئيسية',
   contact_image_url: 'تواصل: صورة الغلاف', contact_title: 'تواصل: العنوان', form_title: 'عنوان فورم التواصل (أسفل الصفحات)',
 }
-const labelFor = (blockKey, base) => (blockKey === 'pages' && base === 'careers_image_url') ? 'الوظائف: صورة الغلاف' : (blockKey === 'groups' && base === 'items') ? 'المجموعات' : (LABELS[base] || base)
+const labelFor = (blockKey, base) => (blockKey === 'online' && base === 'form_title') ? 'عنوان الفورم' : (blockKey === 'online' && base === 'image_url') ? 'صورة الغلاف (اختياري)' : (blockKey === 'pages' && base === 'careers_image_url') ? 'الوظائف: صورة الغلاف' : (blockKey === 'groups' && base === 'items') ? 'المجموعات' : (LABELS[base] || base)
 
 // جداول المحتوى: [المفتاح، النوع، العنوان]
 const T = (k, type, label, extra = {}) => ({ k, type, label, ...extra })
@@ -446,6 +450,60 @@ function Dashboard({ unread }) {
   )
 }
 
+/* ═══════════ المستخدمين (الأدمن) ═══════════ */
+function Users({ toast }) {
+  const [rows, setRows] = useState(null)
+  const [add, setAdd] = useState({ email: '', password: '' }); const [pw, setPw] = useState({ current: '', password: '' }); const [busy, setBusy] = useState(false)
+  const load = () => admins.list().then(({ data, error }) => { if (error) toast(error.message, true); setRows(data || []) })
+  useEffect(() => { load() }, [])
+  const create = async (e) => {
+    e.preventDefault(); setBusy(true)
+    const { error } = await admins.add(add.email.trim(), add.password)
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast('تمت إضافة المستخدم ✓ — يقدر يدخل بالإيميل وكلمة السر دول'); setAdd({ email: '', password: '' }); load()
+  }
+  const remove = async (r) => {
+    if (!confirm(`تحذفي صلاحية ${r.email} من لوحة التحكم؟`)) return
+    const { error } = await admins.remove(r.id)
+    if (error) return toast(error.message, true)
+    toast('تم الحذف ✓'); load()
+  }
+  const change = async (e) => {
+    e.preventDefault(); setBusy(true)
+    const { error } = await admins.changePassword(pw.current, pw.password)
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast('تم تغيير كلمة السر ✓'); setPw({ current: '', password: '' })
+  }
+  if (!rows) return <div className="ad-loading" />
+  return (
+    <section className="ad-panel">
+      <header className="ad-head"><div><h2>المستخدمين</h2><p className="ad-note">الأشخاص اللي يقدروا يدخلوا لوحة التحكم ويعدّلوا الموقع.</p></div></header>
+      <ul className="ad-list ad-users">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <b dir="ltr">{r.email}</b>{r.me && <em className="ad-me">إنتي</em>}
+            {!r.me && <button className="ad-btn ghost ad-del" onClick={() => remove(r)}>حذف</button>}
+          </li>
+        ))}
+      </ul>
+      <h3 className="ad-sub">إضافة مستخدم جديد</h3>
+      <form className="ad-form" onSubmit={create}>
+        <label className="ad-field"><span>الإيميل</span><input dir="ltr" type="email" required value={add.email} onChange={(e) => setAdd({ ...add, email: e.target.value })} /></label>
+        <label className="ad-field"><span>كلمة السر (8 حروف على الأقل)</span><input dir="ltr" type="text" required minLength={8} value={add.password} onChange={(e) => setAdd({ ...add, password: e.target.value })} /></label>
+        <div className="ad-field full"><button className="ad-btn" disabled={busy}>إضافة</button></div>
+      </form>
+      <h3 className="ad-sub">تغيير كلمة السر بتاعتي</h3>
+      <form className="ad-form" onSubmit={change}>
+        <label className="ad-field"><span>كلمة السر الحالية</span><input dir="ltr" type="password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+        <label className="ad-field"><span>كلمة السر الجديدة</span><input dir="ltr" type="password" required minLength={8} value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} /></label>
+        <div className="ad-field full"><button className="ad-btn" disabled={busy}>تغيير</button></div>
+      </form>
+    </section>
+  )
+}
+
 /* ═══════════ الإطار ═══════════ */
 export default function AdminApp() {
   const [session, setSession] = useState(undefined); const [isAdmin, setIsAdmin] = useState(null); const [unread, setUnread] = useState(0); const [side, setSide] = useState(false)
@@ -484,6 +542,8 @@ export default function AdminApp() {
           {Object.entries(TABLES).map(([k, c]) => <span key={k}>{nav(`/admin/t/${k}`, c.title)}</span>)}
           <p>{BLOCK_GROUPS[2][1]}</p>
           {Object.entries(BLOCK_INFO).filter(([, v]) => v[2] === 'general').map(([k, [t]]) => <span key={k}>{nav(`/admin/b/${k}`, t)}</span>)}
+          <p>الإعدادات</p>
+          {nav('/admin/users', 'المستخدمين')}
         </nav>
         <div className="ad-side-foot">
           <a href="/" target="_blank" rel="noreferrer">عرض الموقع ↗</a>
@@ -496,6 +556,7 @@ export default function AdminApp() {
         <Routes>
           <Route index element={<Dashboard unread={unread} />} />
           <Route path="messages" element={<Inbox toast={toast} onCount={setUnread} />} />
+          <Route path="users" element={<Users toast={toast} />} />
           <Route path="t/:name" element={<TableRoute toast={toast} />} />
           <Route path="b/:key" element={<BlockRoute toast={toast} />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />

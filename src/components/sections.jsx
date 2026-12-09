@@ -421,7 +421,8 @@ export function LibCard({ f, k = 0 }) {
 /* ═════════ الرئيسية: نبذات من دراسات المكتبة ═════════ */
 export function StudiesBand() {
   const { library = [] } = useContent() || {}
-  const { u } = useLang()
+  const { u, tx } = useLang()
+  const sb = useBlock('studies')
   const list = library.filter((f) => f.access === 'summary').slice(0, 3)
   if (!list.length) return null
   return (
@@ -430,8 +431,8 @@ export function StudiesBand() {
         <header className="shead" data-reveal>
           <div>
             <p className="eyebrow">{u.library}</p>
-            <h2 className="h2">{u.studiesTitle}</h2>
-            <p className="lead">{u.studiesText}</p>
+            <h2 className="h2">{tx(sb, 'band_title') || u.studiesTitle}</h2>
+            <p className="lead">{tx(sb, 'band_text') || u.studiesText}</p>
           </div>
           <PlusBtn to="/studies">{u.allSummaries}</PlusBtn>
         </header>

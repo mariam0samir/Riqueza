@@ -85,3 +85,11 @@ export async function uploadFile(file) {
   if (r.error) throw new Error(r.error.message)
   return r.data.url
 }
+
+// مستخدمي لوحة التحكم (الأدمن)
+export const admins = {
+  list: () => call('admins', { op: 'list' }),
+  add: (email, password) => call('admins', { op: 'add', email, password }),
+  remove: (id) => call('admins', { op: 'delete', id }),
+  changePassword: (current, password) => call('admins', { op: 'password', current, password }),
+}

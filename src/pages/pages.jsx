@@ -133,12 +133,13 @@ export function Board() {
 /* ═════════ مكتبة ركويزا ═════════ */
 export function Library({ summariesOnly = false }) {
   const { library: all } = useContent()
-  const { u } = useLang()
+  const { u, tx } = useLang()
   const pg = useBlock('pages')
   const { search } = useLocation()
   const isSum = (f) => f.access === 'summary'
   const library = summariesOnly ? all.filter(isSum) : all
-  const title = summariesOnly ? u.studiesTitle : u.library
+  const sb = useBlock('studies')
+  const title = summariesOnly ? (tx(sb, 'title') || u.studiesTitle) : u.library
   useTitle(title)
   const qs = new URLSearchParams(search)
   const [cat, setCat] = useState(qs.get('c') || (qs.get('type') === 'summary' ? 'summary' : 'all'))
@@ -149,7 +150,7 @@ export function Library({ summariesOnly = false }) {
   const list = library.filter((f) => (cat === 'all' || (cat === 'summary' ? isSum(f) : f.category === cat)) && (!q || `${f.title_ar} ${f.title_en} ${f.description_ar} ${f.description_en}`.toLowerCase().includes(q.toLowerCase())))
   return (
     <>
-      <PageHero title={title} image={pg.library_image_url} text={summariesOnly ? u.studiesText : u.libraryText} crumbs={summariesOnly ? [['/library', u.library], ['', title]] : [['', u.library]]} />
+      <PageHero title={title} image={pg.library_image_url} text={summariesOnly ? (tx(sb, 'text') || u.studiesText) : u.libraryText} crumbs={summariesOnly ? [['/library', u.library], ['', title]] : [['', u.library]]} />
       {summariesOnly && <StudySteps />}
       <section className="sec">
         <div className="wrap">
@@ -174,13 +175,15 @@ export function Library({ summariesOnly = false }) {
 }
 
 function StudySteps() {
-  const { u } = useLang()
+  const { u, tx } = useLang()
+  const sb = useBlock('studies')
+  const steps = lines(tx(sb, 'steps'))
   return (
     <section className="sec studies-steps-sec">
       <div className="wrap">
-        <h2 className="studies-steps-h" data-reveal>{u.howGetFull}</h2>
+        <h2 className="studies-steps-h" data-reveal>{tx(sb, 'how_title') || u.howGetFull}</h2>
         <ol className="studies-steps">
-          {[u.step1, u.step2, u.step3].map((t, k) => <li key={k} data-reveal style={{ transitionDelay: `${k * 80}ms` }}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
+          {(steps.length ? steps : [u.step1, u.step2, u.step3]).map((t, k) => <li key={k} data-reveal style={{ transitionDelay: `${k * 80}ms` }}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
         </ol>
       </div>
     </section>
@@ -645,7 +648,10 @@ export function OnlineConsult() {
   const { tx, u } = useLang()
   const { services } = useContent()
   const pg = useBlock('pages')
-  useTitle(u.onlineConsult)
+  const ob = useBlock('online')
+  const t = (k, fb) => tx(ob, k) || fb
+  const steps = lines(tx(ob, 'steps'))
+  useTitle(t('title', u.onlineConsult))
   const [state, setState] = useState({ busy: false, note: '', ok: false })
   const submit = async (e) => {
     e.preventDefault()
@@ -658,7 +664,7 @@ export function OnlineConsult() {
     try {
       await sendMessage({ source: 'online', name: v.name.trim(), phone: cleanPhone(v.phone), subject: v.service, body: 'طلب استشارة أونلاين عبر Zoom' })
       f.reset()
-      setState({ busy: false, note: u.onlineSent, ok: true })
+      setState({ busy: false, note: t('success', u.onlineSent), ok: true })
     } catch (err) {
       console.error('[Riqueza] طلب الاستشارة الأونلاين فشل:', err?.message || err)
       setState({ busy: false, note: u.failed, ok: false })
@@ -666,18 +672,18 @@ export function OnlineConsult() {
   }
   return (
     <>
-      <PageHero title={u.onlineConsult} eyebrow="Zoom" image={pg.contact_image_url} text={u.onlineText} crumbs={[['', u.onlineConsult]]} />
+      <PageHero title={t('title', u.onlineConsult)} eyebrow="Zoom" image={ob.image_url || pg.contact_image_url} text={t('text', u.onlineText)} crumbs={[['', t('title', u.onlineConsult)]]} />
       <section className="sec" id="book">
         <div className="wrap online">
           <div className="online-how" data-reveal>
-            <h2 className="lib-item-h">{u.onlineHow}</h2>
+            <h2 className="lib-item-h">{t('how_title', u.onlineHow)}</h2>
             <ol className="online-steps">
-              {[u.onlineStep1, u.onlineStep2, u.onlineStep3].map((t, k) => <li key={k}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
+              {(steps.length ? steps : [u.onlineStep1, u.onlineStep2, u.onlineStep3]).map((t, k) => <li key={k}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
             </ol>
           </div>
           <div className="online-card" data-reveal>
             <span className="online-badge"><Icon name="video" size={18} />Zoom</span>
-            <h3>{u.onlineFormTitle}</h3>
+            <h3>{t('form_title', u.onlineFormTitle)}</h3>
             <form className="cform is-compact" onSubmit={submit} noValidate>
               <div className="cform-grid">
                 <label><span>{u.name} *</span><input name="name" autoComplete="name" required /></label>
@@ -689,7 +695,7 @@ export function OnlineConsult() {
                   </select>
                 </label>
               </div>
-              <button className="btn btn-lime" type="submit" disabled={state.busy}>{state.busy ? u.sending : u.onlineSend}<Icon name="arrow" className="flip-next" /></button>
+              <button className="btn btn-lime" type="submit" disabled={state.busy}>{state.busy ? u.sending : t('button', u.onlineSend)}<Icon name="arrow" className="flip-next" /></button>
               <p className={`cform-note ${state.ok ? 'is-ok' : ''}`} role="status">{state.note}</p>
             </form>
           </div>

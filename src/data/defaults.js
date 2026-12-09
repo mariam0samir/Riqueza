@@ -3,6 +3,26 @@
 import { SERVICES } from './services';
 
 export const BLOCKS = {
+  online: {
+    image_url: '',
+    title_ar: 'استشارة أونلاين', title_en: 'Online consultation',
+    text_ar: 'احجز استشارة عبر Zoom مع أحد مديري ركويزا من مكانك.', text_en: 'Book a Zoom consultation with a Riqueza manager from wherever you are.',
+    how_title_ar: 'كيف تتم الاستشارة؟', how_title_en: 'How it works',
+    steps_ar: 'اكتب اسمك ورقم هاتفك ونوع الخدمة\nيتواصل معك أحد المديرين لتحديد موعد مناسب\nتحصل على رابط اجتماع Zoom وتبدأ الاستشارة',
+    steps_en: 'Enter your name, phone number and the service you need\nA Riqueza manager contacts you to set a convenient time\nYou receive a Zoom link and the consultation starts',
+    form_title_ar: 'احجز استشارتك الأونلاين', form_title_en: 'Book your online consultation',
+    button_ar: 'إرسال', button_en: 'Send',
+    success_ar: 'تم استلام طلبك، وسيتواصل معك أحد مديري ركويزا لتحديد موعد اجتماع Zoom.', success_en: 'Request received — a Riqueza manager will contact you to schedule a Zoom meeting.',
+  },
+  studies: {
+    title_ar: 'ملخصات دراسات ركويزا', title_en: 'Riqueza study summaries',
+    text_ar: 'اطّلع على نبذة مجانية من أحدث دراساتنا، واطلب الدراسة الكاملة ليتواصل معك فريقنا.', text_en: 'Read a free summary of our latest studies, and request the full study — our team will contact you.',
+    how_title_ar: 'كيف تحصل على الدراسة الكاملة؟', how_title_en: 'How to get the full study',
+    steps_ar: 'اقرأ النبذة المجانية للدراسة التي تهمّك\nاضغط «اطلب الدراسة كاملة» واترك بياناتك\nيتواصل معك فريق ركويزا ويرسل لك الدراسة الكاملة',
+    steps_en: 'Read the free summary of the study you need\nClick “Request the full study” and leave your details\nThe Riqueza team contacts you and sends the full study',
+    band_title_ar: 'ملخصات دراسات ركويزا', band_title_en: 'Riqueza study summaries',
+    band_text_ar: 'اطّلع على نبذة مجانية من أحدث دراساتنا، واطلب الدراسة الكاملة ليتواصل معك فريقنا.', band_text_en: 'Read a free summary of our latest studies, and request the full study — our team will contact you.',
+  },
   hero: {
     video_url: '', poster_url: '/media/hero-poster.jpg', videos: '',
     images: '/media/hero-poster.jpg\n/media/hero-2.jpg\n/media/hero-3.jpg',
