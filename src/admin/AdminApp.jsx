@@ -476,6 +476,13 @@ function Users({ toast }) {
     if (error) return toast(error.message, true)
     toast('تم تغيير كلمة السر ✓'); setPw({ current: '', password: '' })
   }
+  const mailTest = async () => {
+    setBusy(true)
+    const { data, error } = await admins.mailTest()
+    setBusy(false)
+    if (error) return toast(error.message, true)
+    toast(`اتبعت إيميل تجربة على ${data.to} ✓ — لو ما وصلش خلال دقايق بصّي في Spam`)
+  }
   if (!rows) return <div className="ad-loading" />
   return (
     <section className="ad-panel">
@@ -500,6 +507,9 @@ function Users({ toast }) {
         <label className="ad-field"><span>كلمة السر الجديدة</span><input dir="ltr" type="password" required minLength={8} value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} /></label>
         <div className="ad-field full"><button className="ad-btn" disabled={busy}>تغيير</button></div>
       </form>
+      <h3 className="ad-sub">تجربة وصول الإيميلات</h3>
+      <p className="ad-note">كل الفورمات (تواصل معنا، الاستشارة، الاستشارة الأونلاين، طلب دراسة، التوظيف) بتبعت على الإيميل المكتوب في config.php. الزرار ده بيبعت رسالة تجربة عليه.</p>
+      <div className="ad-form"><div className="ad-field full"><button type="button" className="ad-btn ghost" disabled={busy} onClick={mailTest}>ابعت إيميل تجربة</button></div></div>
     </section>
   )
 }

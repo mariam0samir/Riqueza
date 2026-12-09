@@ -92,4 +92,5 @@ export const admins = {
   add: (email, password) => call('admins', { op: 'add', email, password }),
   remove: (id) => call('admins', { op: 'delete', id }),
   changePassword: (current, password) => call('admins', { op: 'password', current, password }),
+  mailTest: () => call('mail_test', {}),
 }

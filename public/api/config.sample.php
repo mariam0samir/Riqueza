@@ -23,6 +23,13 @@ return [
   // الإيميل اللي الرسالة بتتبعت منه — يُفضّل يكون إيميل حقيقي على نفس الدومين (اعمليه من cPanel → Email Accounts)
   'mail_from' => 'no-reply@riqueza-eg.com',
 
+  // (موصى بيه) الإرسال عن طريق SMTP بدل mail() عشان الإيميلات ما تروحش Spam.
+  // من cPanel → Email Accounts → Connect Devices هتلاقي البيانات دي. سيبي smtp_host فاضي لو عايزة mail() العادية.
+  'smtp_host' => '',                    // مثال: mail.riqueza-eg.com
+  'smtp_port' => 465,                   // 465 (SSL) أو 587 (TLS)
+  'smtp_user' => 'no-reply@riqueza-eg.com',
+  'smtp_pass' => '',                    // كلمة سر الإيميل ده
+
   'timezone' => 'Africa/Cairo',
 
   // سيبيها فاضية. لو احتجتي تضيفي أدمن أو تغيري كلمة السر من /api/setup.php اكتبي فيها كلمة طويلة مؤقتًا

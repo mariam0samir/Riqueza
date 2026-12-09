@@ -171,3 +171,56 @@ function seed_defaults(): array {
   }
   return $done;
 }
+
+/* ═══════════ إرسال الإيميل: SMTP لو متظبط، وإلا mail() ═══════════ */
+function smtp_cmd($fp, ?string $cmd, array $ok): string {
+  if ($cmd !== null) fwrite($fp, $cmd . "\r\n");
+  $resp = '';
+  while (($line = fgets($fp, 1024)) !== false) { $resp .= $line; if (strlen($line) < 4 || $line[3] === ' ') break; }
+  $code = (int)substr($resp, 0, 3);
+  if (!in_array($code, $ok, true)) throw new RuntimeException('SMTP: ' . trim($resp));
+  return $resp;
+}
+function smtp_send(string $to, string $subject, string $body, array $headers, string $from): void {
+  $host = (string)cfg('smtp_host'); $port = (int)(cfg('smtp_port') ?: 465);
+  $secure = (string)(cfg('smtp_secure') ?: ($port === 465 ? 'ssl' : 'tls'));
+  $ctx = stream_context_create(['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
+  $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port, $en, $es, 15, STREAM_CLIENT_CONNECT, $ctx);
+  if (!$fp) throw new RuntimeException("SMTP connect: $es");
+  stream_set_timeout($fp, 15);
+  $me = preg_replace('/[^a-z0-9.\-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+  smtp_cmd($fp, null, [220]);
+  smtp_cmd($fp, "EHLO $me", [250]);
+  if ($secure === 'tls') {
+    smtp_cmd($fp, 'STARTTLS', [220]);
+    if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) throw new RuntimeException('SMTP: STARTTLS failed');
+    smtp_cmd($fp, "EHLO $me", [250]);
+  }
+  if (cfg('smtp_user')) {
+    smtp_cmd($fp, 'AUTH LOGIN', [334]);
+    smtp_cmd($fp, base64_encode((string)cfg('smtp_user')), [334]);
+    smtp_cmd($fp, base64_encode((string)cfg('smtp_pass')), [235]);
+  }
+  smtp_cmd($fp, "MAIL FROM:<$from>", [250]);
+  foreach (array_map('trim', explode(',', $to)) as $rcpt) if ($rcpt !== '') smtp_cmd($fp, "RCPT TO:<$rcpt>", [250, 251]);
+  smtp_cmd($fp, 'DATA', [354]);
+  $msg = implode("\r\n", array_merge($headers, ['To: ' . $to, 'Subject: ' . $subject, 'Date: ' . date('r'),
+    'Message-ID: <' . bin2hex(random_bytes(8)) . '@' . (explode('@', $from)[1] ?? $me) . '>'])) . "\r\n\r\n";
+  $b = preg_replace("/\r?\n/", "\r\n", $body);
+  $msg .= preg_replace('/^\./m', '..', $b);
+  smtp_cmd($fp, $msg . "\r\n.", [250]);
+  smtp_cmd($fp, 'QUIT', [221]);
+  fclose($fp);
+}
+/** بترجع '' لو نجح، أو رسالة الخطأ */
+function send_mail(string $to, string $subject, string $body, array $headers, string $from): string {
+  try {
+    if (cfg('smtp_host')) { smtp_send($to, $subject, $body, $headers, $from); return ''; }
+    if (!function_exists('mail')) return 'دالة mail() مقفولة على السيرفر — ظبطي SMTP في config.php';
+    $ok = @mail($to, $subject, $body, implode("\r\n", $headers), '-f' . $from);
+    return $ok ? '' : 'mail() رجعت فشل — جربي إعدادات SMTP في config.php';
+  } catch (Throwable $e) {
+    error_log('[riqueza-api] mail: ' . $e->getMessage());
+    return $e->getMessage();
+  }
+}

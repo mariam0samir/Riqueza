@@ -32,6 +32,7 @@ try {
     case 'is_admin': out(['data' => (bool)current_admin(), 'error' => null]);
     case 'upload':   handle_upload(); break;
     case 'admins':   handle_admins($body); break;
+    case 'mail_test': handle_mail_test(); break;
     case 'health':   db()->query('SELECT 1'); out(['data' => 'ok', 'error' => null]);
     default:         fail('مسار غير معروف', 404);
   }
@@ -167,7 +168,7 @@ function insert_message(array $v): void {
 // إرسال كل طلب جديد على إيميل الشركة (notify_email في config.php)
 function notify_email(array $m): void {
   $to = trim((string)(cfg('notify_email') ?? ''));
-  if ($to === '' || !function_exists('mail')) return;
+  if ($to === '') return;
   $labels = ['online' => 'طلب استشارة أونلاين (Zoom)', 'library' => 'طلب دراسة كاملة من المكتبة', 'consult' => 'طلب استشارة', 'popup' => 'طلب استشارة (البوب أب)',
              'contact' => 'رسالة من صفحة تواصل معنا', 'footer' => 'رسالة من أسفل الموقع', 'service' => 'طلب من صفحة خدمة', 'careers' => 'طلب توظيف'];
   $src = explode(':', (string)$m['source'])[0];
@@ -185,7 +186,18 @@ function notify_email(array $m): void {
   $subject = '=?UTF-8?B?' . base64_encode($title . ' — ' . $clean($m['name'])) . '?=';
   $headers = ['From: =?UTF-8?B?' . base64_encode('موقع ركويزا') . '?= <' . $clean($from) . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit'];
   if (!empty($m['email']) && filter_var($m['email'], FILTER_VALIDATE_EMAIL)) $headers[] = 'Reply-To: ' . $clean($m['email']);
-  try { @mail($clean($to), $subject, $body, implode("\r\n", $headers), '-f' . $clean($from)); } catch (Throwable $e) { error_log('[riqueza-api] mail: ' . $e->getMessage()); }
+  send_mail($clean($to), $subject, $body, $headers, $clean($from));
+}
+function handle_mail_test(): void {
+  $a = require_admin();
+  $to = trim((string)(cfg('notify_email') ?? ''));
+  if ($to === '') fail('مفيش notify_email في config.php', 400);
+  $from = trim((string)(cfg('mail_from') ?? '')) ?: 'no-reply@riqueza-eg.com';
+  $subject = '=?UTF-8?B?' . base64_encode('تجربة إيميل من موقع ركويزا') . '?=';
+  $headers = ['From: =?UTF-8?B?' . base64_encode('موقع ركويزا') . '?= <' . $from . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit'];
+  $err = send_mail($to, $subject, "دي رسالة تجربة من لوحة التحكم.\nلو وصلتك، يبقى كل فورمات الموقع هتوصل هنا.\n\nالتاريخ: " . date('Y-m-d H:i'), $headers, $from);
+  if ($err !== '') fail('الإيميل ما اتبعتش: ' . $err, 500);
+  out(['data' => ['to' => $to, 'via' => cfg('smtp_host') ? 'smtp' : 'mail'], 'error' => null]);
 }
 
 
