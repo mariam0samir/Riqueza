@@ -106,7 +106,7 @@ const TABLES = {
   },
   jobs: { title: 'الوظائف', display: (r) => r.title_ar, fields: [...BI('title', 'text', 'المسمى الوظيفي'), ...BI('location', 'text', 'المكان'), ...BI('type', 'text', 'نوع الدوام'), ...BI('description', 'textarea', 'الوصف')] },
 }
-const SOURCES = { footer: 'فورم أسفل الصفحة', contact: 'تواصل', consult: 'طلب استشارة', popup: 'البوب أب', service: 'من صفحة خدمة', careers: 'توظيف', library: 'طلب دراسة من المكتبة' }
+const SOURCES = { footer: 'فورم أسفل الصفحة', contact: 'تواصل', consult: 'طلب استشارة', popup: 'البوب أب', service: 'من صفحة خدمة', careers: 'توظيف', library: 'طلب دراسة من المكتبة', online: 'استشارة أونلاين (Zoom)' }
 
 /* ═══════════ أدوات ═══════════ */
 async function upload(file) {

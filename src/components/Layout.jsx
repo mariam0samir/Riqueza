@@ -54,6 +54,7 @@ function Header() {
         </nav>
         <div className="hdr-actions">
           <button type="button" className="hdr-lang" onClick={toggle} aria-label={u.lang}><span>{lang === 'ar' ? 'EN' : 'ع'}</span></button>
+          <Link to="/online-consultation" className="hdr-online" title={u.onlineConsult} onClick={() => setMenu(false)}><Icon name="video" size={18} /><span>{u.onlineShort}</span></Link>
           <a className="hdr-prof" href={prof.file_url} download={PROFILE_NAME} title={u.downloadProfile}><Icon name="download" size={16} /><span>{u.profileShort}</span></a>
           <button type="button" className="hdr-cta" onClick={() => open()}><Icon name="phone" size={16} />{u.consult}</button>
           <button type="button" className="hdr-burger" aria-expanded={menu} aria-label={menu ? u.close : u.menu} onClick={() => setMenu(!menu)}><span /><span /></button>
@@ -93,6 +94,7 @@ function Header() {
           ))}
           <div className="mnav-foot">
             <button type="button" className="btn btn-lime" onClick={() => { setMenu(false); open() }}>{u.consult}</button>
+            <Link className="btn btn-ghost-dark mnav-prof" to="/online-consultation" onClick={() => setMenu(false)}><Icon name="video" size={18} />{u.onlineConsult}</Link>
             <a className="btn btn-ghost-dark mnav-prof" href={prof.file_url} download={PROFILE_NAME}><Icon name="download" size={18} />{u.downloadProfile}</a>
             <Socials />
           </div>

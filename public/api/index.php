@@ -159,8 +159,34 @@ function insert_message(array $v): void {
   $keys = array_keys($row);
   db()->prepare('INSERT INTO messages (' . implode(',', array_map('q', $keys)) . ') VALUES (' . implode(',', array_fill(0, count($keys), '?')) . ')')->execute(array_values($row));
   throttle_hit('message');
+  notify_email($row);
   out(['data' => null, 'error' => null]);
 }
+
+// إرسال كل طلب جديد على إيميل الشركة (notify_email في config.php)
+function notify_email(array $m): void {
+  $to = trim((string)(cfg('notify_email') ?? ''));
+  if ($to === '' || !function_exists('mail')) return;
+  $labels = ['online' => 'طلب استشارة أونلاين (Zoom)', 'library' => 'طلب دراسة كاملة من المكتبة', 'consult' => 'طلب استشارة', 'popup' => 'طلب استشارة (البوب أب)',
+             'contact' => 'رسالة من صفحة تواصل معنا', 'footer' => 'رسالة من أسفل الموقع', 'service' => 'طلب من صفحة خدمة', 'careers' => 'طلب توظيف'];
+  $src = explode(':', (string)$m['source'])[0];
+  $title = $labels[$src] ?? 'رسالة جديدة من الموقع';
+  $host = preg_replace('/[^a-z0-9.\-]/i', '', (string)($_SERVER['HTTP_HOST'] ?? 'riqueza-eg.com'));
+  $from = trim((string)(cfg('mail_from') ?? '')) ?: ('no-reply@' . preg_replace('/^www\./', '', $host));
+  $lines = [
+    'النوع' => $title, 'الاسم' => $m['name'], 'الهاتف' => $m['phone'], 'الإيميل' => $m['email'], 'الشركة' => $m['company'],
+    'الخدمة / الموضوع' => $m['subject'], 'الرسالة' => $m['body'], 'الرابط' => $m['link'], 'التاريخ' => date('Y-m-d H:i'),
+  ];
+  $body = '';
+  foreach ($lines as $k => $v) if ($v !== null && $v !== '') $body .= $k . ': ' . str_replace(["\r"], '', (string)$v) . "\n";
+  $body .= "\nتقدري تشوفي كل الطلبات من لوحة التحكم ← الرسائل.\n";
+  $clean = fn($s) => trim(preg_replace('/[\r\n]+/', ' ', (string)$s));
+  $subject = '=?UTF-8?B?' . base64_encode($title . ' — ' . $clean($m['name'])) . '?=';
+  $headers = ['From: =?UTF-8?B?' . base64_encode('موقع ركويزا') . '?= <' . $clean($from) . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit'];
+  if (!empty($m['email']) && filter_var($m['email'], FILTER_VALIDATE_EMAIL)) $headers[] = 'Reply-To: ' . $clean($m['email']);
+  try { @mail($clean($to), $subject, $body, implode("\r\n", $headers), '-f' . $clean($from)); } catch (Throwable $e) { error_log('[riqueza-api] mail: ' . $e->getMessage()); }
+}
+
 
 /* ═══════════ الدخول والخروج ═══════════ */
 function handle_login(array $b): void {

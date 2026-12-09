@@ -640,6 +640,65 @@ export function Careers() {
 }
 
 /* ═════════ تواصل معنا ═════════ */
+/* ═════════ استشارة أونلاين (Zoom) ═════════ */
+export function OnlineConsult() {
+  const { tx, u } = useLang()
+  const { services } = useContent()
+  const pg = useBlock('pages')
+  useTitle(u.onlineConsult)
+  const [state, setState] = useState({ busy: false, note: '', ok: false })
+  const submit = async (e) => {
+    e.preventDefault()
+    const f = e.currentTarget
+    const v = Object.fromEntries(new FormData(f).entries())
+    if (!v.name?.trim() || !v.phone?.trim()) { setState({ busy: false, note: u.required, ok: false }); return }
+    if (!validPhone(v.phone)) { setState({ busy: false, note: u.badPhone, ok: false }); return }
+    if (!v.service) { setState({ busy: false, note: u.serviceRequired, ok: false }); return }
+    setState({ busy: true, note: '', ok: false })
+    try {
+      await sendMessage({ source: 'online', name: v.name.trim(), phone: cleanPhone(v.phone), subject: v.service, body: 'طلب استشارة أونلاين عبر Zoom' })
+      f.reset()
+      setState({ busy: false, note: u.onlineSent, ok: true })
+    } catch (err) {
+      console.error('[Riqueza] طلب الاستشارة الأونلاين فشل:', err?.message || err)
+      setState({ busy: false, note: u.failed, ok: false })
+    }
+  }
+  return (
+    <>
+      <PageHero title={u.onlineConsult} eyebrow="Zoom" image={pg.contact_image_url} text={u.onlineText} crumbs={[['', u.onlineConsult]]} />
+      <section className="sec" id="book">
+        <div className="wrap online">
+          <div className="online-how" data-reveal>
+            <h2 className="lib-item-h">{u.onlineHow}</h2>
+            <ol className="online-steps">
+              {[u.onlineStep1, u.onlineStep2, u.onlineStep3].map((t, k) => <li key={k}><b>{pad2(k + 1)}</b><span>{t}</span></li>)}
+            </ol>
+          </div>
+          <div className="online-card" data-reveal>
+            <span className="online-badge"><Icon name="video" size={18} />Zoom</span>
+            <h3>{u.onlineFormTitle}</h3>
+            <form className="cform is-compact" onSubmit={submit} noValidate>
+              <div className="cform-grid">
+                <label><span>{u.name} *</span><input name="name" autoComplete="name" required /></label>
+                <label><span>{u.phone} *</span><input name="phone" {...phoneInput} autoComplete="tel" placeholder="01xxxxxxxxx" required /></label>
+                <label className="span2"><span>{u.service} *</span>
+                  <select name="service" defaultValue="" required>
+                    <option value="" disabled>{u.choose}</option>
+                    {services.map((s) => <option key={s.slug} value={tx(s, 'title')}>{tx(s, 'title')}</option>)}
+                  </select>
+                </label>
+              </div>
+              <button className="btn btn-lime" type="submit" disabled={state.busy}>{state.busy ? u.sending : u.onlineSend}<Icon name="arrow" className="flip-next" /></button>
+              <p className={`cform-note ${state.ok ? 'is-ok' : ''}`} role="status">{state.note}</p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}
+
 export function Contact() {
   const c = useBlock('contact')
   const pg = useBlock('pages')
